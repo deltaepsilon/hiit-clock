@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Loader2, RefreshCw, Save, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Check, Film, Loader2, RefreshCw, Save, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
+import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import type { Period, PeriodType } from '@/core/types';
@@ -32,6 +34,8 @@ export function PeriodSheetModal({
   const [attachedGuide, setAttachedGuide] = useState<ExerciseGuide | null>(null);
   const [suggestedExercise, setSuggestedExercise] = useState<ExerciseGuide | null>(null);
   const [aiDraft, setAiDraft] = useState<ExerciseGuide | null>(null);
+  const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
+  const [animLoading, setAnimLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [savingLibrary, setSavingLibrary] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -45,6 +49,7 @@ export function PeriodSheetModal({
     setTargetReps(period.targetReps ? String(period.targetReps) : '');
     setExerciseSlug(period.exerciseSlug);
     setAiDraft(null);
+    setAnimOptions([]);
     setAiError(null);
   }, [period]);
 
@@ -156,11 +161,48 @@ export function PeriodSheetModal({
       setExerciseSlug(saved.slug);
       setAttachedGuide(saved);
       setAiDraft(null);
+      setAnimOptions([]);
     } catch {
       setAiError('Network error while saving to library.');
     } finally {
       setSavingLibrary(false);
     }
+  }
+
+  async function handleGenerateAnimations() {
+    const active = aiDraft ?? attachedGuide ?? suggestedExercise;
+    const targetName = (active?.displayName || name).trim();
+    if (!targetName || animLoading) return;
+    setAnimLoading(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/ai/exercise-animations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: targetName,
+          shortCue: active?.shortCue,
+          steps: active?.steps,
+          existingCount: animOptions.length,
+        }),
+      });
+      const data = (await res.json()) as { options?: AnimationOption[]; error?: string };
+      if (!res.ok || !data.options?.length) {
+        setAiError(data.error || 'Could not generate animation options.');
+        return;
+      }
+      setAnimOptions(prev => [...prev, ...data.options!]);
+    } catch {
+      setAiError('Network error while generating animations.');
+    } finally {
+      setAnimLoading(false);
+    }
+  }
+
+  function handleSelectAnimation(option: AnimationOption) {
+    const base = aiDraft ?? attachedGuide ?? suggestedExercise;
+    if (!base) return;
+    setAiDraft({ ...base, svgFrames: option.svgFrames });
   }
 
   return (
@@ -296,24 +338,43 @@ export function PeriodSheetModal({
           {aiDraft && (
             <div className="space-y-2">
               <ExerciseGuideCard exercise={aiDraft} compact />
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  disabled={aiLoading || savingLibrary}
-                  onClick={() => void handleGenerateAi(true)}
-                  className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
-                  style={{
-                    border: '1px solid var(--skin-border)',
-                    borderRadius: 'var(--skin-radius)',
-                  }}
-                >
-                  {aiLoading ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3 w-3" />
-                  )}
-                  Regenerate
-                </button>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={animLoading || aiLoading}
+                    onClick={() => void handleGenerateAnimations()}
+                    className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
+                    style={{
+                      border: '1px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  >
+                    {animLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Film className="h-3 w-3" />
+                    )}
+                    {animOptions.length > 0 ? '+3 Animations' : '3 Animations'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={aiLoading || savingLibrary}
+                    onClick={() => void handleGenerateAi(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
+                    style={{
+                      border: '1px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  >
+                    {aiLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    Regen Notes
+                  </button>
+                </div>
                 <button
                   type="button"
                   disabled={aiLoading || savingLibrary}
@@ -330,40 +391,72 @@ export function PeriodSheetModal({
                   ) : (
                     <Save className="h-3 w-3" />
                   )}
-                  {savingLibrary ? 'Saving…' : 'Save to Library & Attach'}
+                  {savingLibrary ? 'Saving…' : 'Save & Attach'}
                 </button>
               </div>
+              <AnimationOptionPicker
+                animStyle={aiDraft.animStyle}
+                options={animOptions}
+                selectedFrames={aiDraft.svgFrames}
+                loading={animLoading}
+                onSelect={handleSelectAnimation}
+                onGenerateMore={() => void handleGenerateAnimations()}
+              />
             </div>
           )}
 
           {!aiDraft && attachedGuide && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <ExerciseGuideCard exercise={attachedGuide} compact />
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <button
                   type="button"
                   onClick={() => {
                     setExerciseSlug(undefined);
                     setAttachedGuide(null);
+                    setAnimOptions([]);
                   }}
                   className="cursor-pointer underline opacity-75"
                 >
                   Remove guide
                 </button>
-                <button
-                  type="button"
-                  disabled={aiLoading}
-                  onClick={() => void handleGenerateAi(true)}
-                  className="inline-flex cursor-pointer items-center gap-1 underline opacity-75 disabled:opacity-40"
-                >
-                  {aiLoading ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3 w-3" />
-                  )}
-                  Regenerate
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={animLoading}
+                    onClick={() => void handleGenerateAnimations()}
+                    className="inline-flex cursor-pointer items-center gap-1 underline opacity-75 disabled:opacity-40"
+                  >
+                    {animLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Film className="h-3 w-3" />
+                    )}
+                    3 Animations
+                  </button>
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={() => void handleGenerateAi(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 underline opacity-75 disabled:opacity-40"
+                  >
+                    {aiLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    Regen Notes
+                  </button>
+                </div>
               </div>
+              <AnimationOptionPicker
+                animStyle={attachedGuide.animStyle}
+                options={animOptions}
+                selectedFrames={attachedGuide.svgFrames}
+                loading={animLoading}
+                onSelect={handleSelectAnimation}
+                onGenerateMore={() => void handleGenerateAnimations()}
+              />
             </div>
           )}
 

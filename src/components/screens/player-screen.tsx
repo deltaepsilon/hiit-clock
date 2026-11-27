@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { PlayerHowToPanel, type GuideStatus } from '@/components/player-how-to-panel';
 import { SessionLogger } from '@/components/session-logger';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
@@ -32,7 +33,9 @@ export function PlayerScreen({
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [logSession, setLogSession] = useState<WorkoutSession | null>(null);
   const [guidesByKey, setGuidesByKey] = useState<Record<string, ResolvedGuideEntry>>({});
+  const [animOptionsByKey, setAnimOptionsByKey] = useState<Record<string, AnimationOption[]>>({});
   const [aiLoading, setAiLoading] = useState(false);
+  const [animLoading, setAnimLoading] = useState(false);
   const [savingToLibrary, setSavingToLibrary] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
@@ -78,7 +81,6 @@ export function PlayerScreen({
     let cancelled = false;
     const slug = activePeriod.exerciseSlug;
 
-    // 1. Check explicit attached slug in local catalog first
     if (slug) {
       const fromCatalog = getExerciseBySlug(slug);
       if (fromCatalog) {
@@ -88,7 +90,6 @@ export function PlayerScreen({
         }));
         return;
       }
-      // Fetch custom saved slug from shared Firestore library
       fetch(`/api/exercises?slug=${encodeURIComponent(slug)}`)
         .then(r => (r.ok ? r.json() : null))
         .then((data: { exercise?: ExerciseGuide | null } | null) => {
@@ -103,7 +104,6 @@ export function PlayerScreen({
       return;
     }
 
-    // 2. Otherwise search shared library + catalog for a similar exercise to prompt reuse
     fetch(`/api/exercises?q=${encodeURIComponent(activePeriod.name)}`)
       .then(r => (r.ok ? r.json() : null))
       .then((data: { bestMatch?: ExerciseGuide | null } | null) => {
@@ -133,6 +133,7 @@ export function PlayerScreen({
   }, [engine.readoutMode, activePeriod, activeKey, guidesByKey]);
 
   const resolvedEntry = guidesByKey[activeKey] ?? null;
+  const activeAnimOptions = animOptionsByKey[activeKey] ?? [];
 
   const handleAcceptSuggestion = useCallback(() => {
     if (!activeKey || !resolvedEntry) return;
@@ -166,13 +167,19 @@ export function PlayerScreen({
           return;
         }
         if (data.isExercise && data.exercise) {
-          setGuidesByKey(prev => ({
-            ...prev,
-            [activeKey]: {
-              guide: data.exercise!,
-              status: data.source === 'gemini' ? 'draft' : 'suggested',
-            },
-          }));
+          setGuidesByKey(prev => {
+            // If regenerating notes when user already picked a custom animation, preserve svgFrames
+            const existingFrames = forceRegenerate ? prev[activeKey]?.guide?.svgFrames : undefined;
+            return {
+              ...prev,
+              [activeKey]: {
+                guide: existingFrames
+                  ? { ...data.exercise!, svgFrames: existingFrames }
+                  : data.exercise!,
+                status: data.source === 'gemini' ? 'draft' : 'suggested',
+              },
+            };
+          });
         } else {
           setAiError(data.note || `"${targetName}" doesn't look like a specific exercise movement.`);
         }
@@ -183,6 +190,53 @@ export function PlayerScreen({
       }
     },
     [activePeriod?.name, timer?.name, activeKey, aiLoading]
+  );
+
+  const handleGenerateAnimations = useCallback(async () => {
+    const guide = resolvedEntry?.guide;
+    const targetName = (guide?.displayName || activePeriod?.name || timer?.name || '').trim();
+    if (!targetName || animLoading) return;
+    setAnimLoading(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/ai/exercise-animations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: targetName,
+          shortCue: guide?.shortCue,
+          steps: guide?.steps,
+          existingCount: activeAnimOptions.length,
+        }),
+      });
+      const data = (await res.json()) as { options?: AnimationOption[]; error?: string };
+      if (!res.ok || !data.options?.length) {
+        setAiError(data.error || 'Could not generate animation options.');
+        return;
+      }
+      setAnimOptionsByKey(prev => ({
+        ...prev,
+        [activeKey]: [...(prev[activeKey] ?? []), ...data.options!],
+      }));
+    } catch {
+      setAiError('Network error while generating animations.');
+    } finally {
+      setAnimLoading(false);
+    }
+  }, [resolvedEntry?.guide, activePeriod?.name, timer?.name, activeAnimOptions.length, animLoading, activeKey]);
+
+  const handleSelectAnimation = useCallback(
+    (option: AnimationOption) => {
+      if (!activeKey || !resolvedEntry) return;
+      setGuidesByKey(prev => ({
+        ...prev,
+        [activeKey]: {
+          guide: { ...resolvedEntry.guide, svgFrames: option.svgFrames },
+          status: 'draft',
+        },
+      }));
+    },
+    [activeKey, resolvedEntry]
   );
 
   const handleSaveToLibrary = useCallback(async () => {
@@ -248,14 +302,21 @@ export function PlayerScreen({
     <PlayerHowToPanel
       timer={timer}
       activePeriod={activePeriod}
+      periodSecondsRemaining={engine.snapshot.periodSecondsRemaining}
+      periodProgress={engine.snapshot.periodProgress}
+      isComplete={engine.snapshot.isComplete}
       guide={resolvedEntry?.guide ?? null}
       guideStatus={resolvedEntry?.status ?? 'none'}
       aiLoading={aiLoading}
       savingToLibrary={savingToLibrary}
       aiError={aiError}
+      animOptions={activeAnimOptions}
+      animLoading={animLoading}
       onAcceptSuggestion={handleAcceptSuggestion}
       onGenerateAi={handleGenerateAiHowTo}
       onSaveToLibrary={handleSaveToLibrary}
+      onGenerateAnimations={handleGenerateAnimations}
+      onSelectAnimation={handleSelectAnimation}
     />
   );
 

@@ -1,7 +1,10 @@
 'use client';
 
-import { Check, Loader2, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { Check, Film, Loader2, RefreshCw, Save, Sparkles } from 'lucide-react';
+import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
+import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
+import { formatTimeMMSS } from '@/core/timer-math';
 import type { CyclePeriod, Timer } from '@/core/types';
 import type { ExerciseGuide } from '@/data/exercises';
 
@@ -10,27 +13,41 @@ export type GuideStatus = 'none' | 'suggested' | 'draft' | 'saved';
 interface PlayerHowToPanelProps {
   timer: Timer;
   activePeriod: CyclePeriod | null;
+  periodSecondsRemaining: number;
+  periodProgress: number;
+  isComplete: boolean;
   guide: ExerciseGuide | null;
   guideStatus: GuideStatus;
   aiLoading: boolean;
   savingToLibrary: boolean;
   aiError: string | null;
+  animOptions: AnimationOption[];
+  animLoading: boolean;
   onAcceptSuggestion: () => void;
   onGenerateAi: (forceRegenerate?: boolean) => void;
   onSaveToLibrary: () => void;
+  onGenerateAnimations: () => void;
+  onSelectAnimation: (option: AnimationOption) => void;
 }
 
 export function PlayerHowToPanel({
   timer,
   activePeriod,
+  periodSecondsRemaining,
+  periodProgress,
+  isComplete,
   guide,
   guideStatus,
   aiLoading,
   savingToLibrary,
   aiError,
+  animOptions,
+  animLoading,
   onAcceptSuggestion,
   onGenerateAi,
   onSaveToLibrary,
+  onGenerateAnimations,
+  onSelectAnimation,
 }: PlayerHowToPanelProps) {
   const activeImage = activePeriod?.file?.downloadURL || timer.file?.downloadURL;
   const userNotes = timer.description?.trim();
@@ -42,6 +59,43 @@ export function PlayerHowToPanel({
       className="flex max-h-full w-full max-w-md flex-col gap-2.5 overflow-y-auto px-2 py-2 text-left"
       onClick={e => e.stopPropagation()}
     >
+      {/* Live Countdown Header above the How-To Box */}
+      <div
+        className="shrink-0 overflow-hidden"
+        style={{
+          backgroundColor: 'var(--skin-surface)',
+          color: 'var(--skin-ink)',
+          border: '1.5px solid var(--skin-border)',
+          borderRadius: 'var(--skin-radius)',
+        }}
+      >
+        <div className="flex items-baseline justify-between gap-3 px-3 py-2">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-extrabold uppercase">
+              {isComplete ? 'Complete!' : periodName}
+            </div>
+            <div className="text-[10px] font-bold uppercase opacity-65">
+              {activePeriod?.type || 'ready'}
+            </div>
+          </div>
+          <div
+            className="shrink-0 font-mono text-3xl leading-none font-black tracking-tight"
+            style={{ color: 'var(--skin-accent)' }}
+          >
+            {formatTimeMMSS(periodSecondsRemaining)}
+          </div>
+        </div>
+        <div className="h-1.5 w-full bg-black/15">
+          <div
+            className="h-full transition-[width] duration-100"
+            style={{
+              width: `${periodProgress * 100}%`,
+              backgroundColor: 'var(--skin-accent)',
+            }}
+          />
+        </div>
+      </div>
+
       {activeImage && (
         <div className="flex justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -115,7 +169,7 @@ export function PlayerHowToPanel({
                   ) : (
                     <RefreshCw className="h-3 w-3" />
                   )}
-                  Regenerate
+                  Regenerate All
                 </button>
               </div>
             </div>
@@ -123,13 +177,35 @@ export function PlayerHowToPanel({
 
           <ExerciseGuideCard exercise={guide} />
 
-          {guideStatus === 'draft' && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* Separate controls: regenerate animation (3 options) vs. regenerate notes vs. save */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={animLoading || aiLoading}
+                onClick={onGenerateAnimations}
+                className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-[10px] font-bold uppercase disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--skin-surface)',
+                  color: 'var(--skin-ink)',
+                  border: '1.5px solid var(--skin-border)',
+                  borderRadius: 'var(--skin-radius)',
+                }}
+              >
+                {animLoading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Film className="h-3 w-3" />
+                )}
+                <span>
+                  {animOptions.length > 0 ? '+3 Animations' : '3 Animation Options'}
+                </span>
+              </button>
               <button
                 type="button"
                 disabled={aiLoading || savingToLibrary}
                 onClick={() => onGenerateAi(true)}
-                className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-[10px] font-bold uppercase disabled:opacity-50"
                 style={{
                   backgroundColor: 'var(--skin-surface)',
                   color: 'var(--skin-ink)',
@@ -138,12 +214,15 @@ export function PlayerHowToPanel({
                 }}
               >
                 {aiLoading ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3 w-3 animate-spin" />
                 ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCw className="h-3 w-3" />
                 )}
-                <span>Regenerate</span>
+                <span>Regen Notes</span>
               </button>
+            </div>
+
+            {guideStatus === 'draft' && (
               <button
                 type="button"
                 disabled={aiLoading || savingToLibrary}
@@ -163,26 +242,17 @@ export function PlayerHowToPanel({
                 )}
                 <span>{savingToLibrary ? 'Saving…' : 'Save to Library'}</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
-          {guideStatus === 'saved' && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={aiLoading}
-                onClick={() => onGenerateAi(true)}
-                className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold uppercase underline opacity-75 hover:opacity-100 disabled:opacity-40"
-              >
-                {aiLoading ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-3 w-3" />
-                )}
-                <span>Regenerate variation</span>
-              </button>
-            </div>
-          )}
+          <AnimationOptionPicker
+            animStyle={guide.animStyle}
+            options={animOptions}
+            selectedFrames={guide.svgFrames}
+            loading={animLoading}
+            onSelect={onSelectAnimation}
+            onGenerateMore={onGenerateAnimations}
+          />
         </div>
       )}
 
