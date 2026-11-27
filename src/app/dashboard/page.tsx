@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Dumbbell, History } from 'lucide-react';
+import { Download, Dumbbell, History, Palette } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/core/auth-provider';
 import { fetchUserGyms, loadLocalGyms, type UserGym } from '@/core/gyms-store';
@@ -11,24 +11,46 @@ import { checkGymCompatibility } from '@/data/equipment';
 import { ALL_PRESETS } from '@/data/presets';
 import type { PublicWorkoutSummary } from '@/lib/public-search-index';
 import { useActiveSkin } from '@/skins/registry';
+import { useSkin } from '@/skins/skin-provider';
 
 function summaryToTimer(s: PublicWorkoutSummary): Timer {
   return {
     id: s.id,
     uid: s.uid,
-    name: s.name,
+    name: s.name || 'Untitled Timer',
     description: s.description,
     tags: s.tags,
     periods: [
-      { id: 'summary', name: s.name, totalSeconds: Math.max(1, s.totalSeconds - 10), type: 'work' },
+      {
+        id: 'summary',
+        name: s.name || 'Work',
+        totalSeconds: Math.max(1, (s.totalSeconds || 10) - 10),
+        type: 'work',
+      },
     ],
     isSearchable: true,
     lastAccessed: s.lastAccessed,
   };
 }
 
+function timerMatchesQuery(t: Timer, q: string): boolean {
+  if ((t.name || '').toLowerCase().includes(q)) return true;
+  if ((t.description || '').toLowerCase().includes(q)) return true;
+  if (Array.isArray(t.tags) && t.tags.some(tag => (tag || '').toLowerCase().includes(q))) {
+    return true;
+  }
+  if (
+    Array.isArray(t.periods) &&
+    t.periods.some(p => (p?.name || '').toLowerCase().includes(q))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export default function DashboardPage() {
-  const skin = useActiveSkin();
+  const activeSkin = useActiveSkin();
+  const { openSkinPicker, canInstallPwa, promptInstallPwa } = useSkin();
   const { user, isGuest } = useAuth();
   const [userTimers, setUserTimers] = useState<Timer[]>([]);
   const [gyms, setGyms] = useState<UserGym[]>([]);
@@ -84,7 +106,7 @@ export default function DashboardPage() {
           signal: controller.signal,
         });
         if (!res.ok) return;
-        const data = (await res.json()) as { results: PublicWorkoutSummary[] };
+        const data = (await res.json()) as { results?: PublicWorkoutSummary[] };
         setPublicResults((data.results ?? []).map(summaryToTimer));
       } catch {
         // Ignore abort / offline
@@ -106,26 +128,17 @@ export default function DashboardPage() {
         if (!byGymId && !byCompat) return false;
       }
       if (!q) return true;
-      return (
-        t.name.toLowerCase().includes(q) ||
-        t.description?.toLowerCase().includes(q) ||
-        t.periods.some(p => p.name.toLowerCase().includes(q))
-      );
+      return timerMatchesQuery(t, q);
     });
   }, [userTimers, activeGym, q]);
 
   const filteredPresets = useMemo(() => {
-    const source = q && publicResults !== null
-      ? publicResults
-      : q
-        ? ALL_PRESETS.filter(
-            t =>
-              t.name.toLowerCase().includes(q) ||
-              t.description?.toLowerCase().includes(q) ||
-              t.tags?.some(tag => tag.toLowerCase().includes(q)) ||
-              t.periods.some(p => p.name.toLowerCase().includes(q))
-          )
-        : ALL_PRESETS.slice(0, 20);
+    const source =
+      q && publicResults !== null
+        ? publicResults
+        : q
+          ? ALL_PRESETS.filter(t => timerMatchesQuery(t, q))
+          : ALL_PRESETS.slice(0, 20);
 
     if (!activeGym) return source;
     return source.filter(
@@ -133,10 +146,10 @@ export default function DashboardPage() {
     );
   }, [q, publicResults, activeGym]);
 
-  const Dashboard = skin.Dashboard;
+  const Dashboard = activeSkin.Dashboard;
   return (
     <div>
-      {/* Quick Gym Filter + History Bar */}
+      {/* Compact Top Bar: Gym Filter + Discrete Skin / Gyms / History links */}
       <div
         className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 px-4 pt-3 text-xs"
         style={{ color: 'var(--skin-ink)' }}
@@ -175,12 +188,28 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3 font-bold">
+          <button
+            type="button"
+            onClick={openSkinPicker}
+            className="inline-flex cursor-pointer items-center gap-1 underline"
+          >
+            <Palette className="h-3.5 w-3.5" /> Skin
+          </button>
           <Link href="/gyms" className="inline-flex items-center gap-1 underline">
             <Dumbbell className="h-3.5 w-3.5" /> Gyms
           </Link>
           <Link href="/history" className="inline-flex items-center gap-1 underline">
             <History className="h-3.5 w-3.5" /> History
           </Link>
+          {canInstallPwa && (
+            <button
+              type="button"
+              onClick={() => void promptInstallPwa()}
+              className="inline-flex cursor-pointer items-center gap-1 underline"
+            >
+              <Download className="h-3.5 w-3.5" /> Install
+            </button>
+          )}
         </div>
       </div>
 

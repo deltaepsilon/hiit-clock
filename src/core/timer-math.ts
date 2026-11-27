@@ -12,7 +12,7 @@ import {
  * matching legacy HIIT Clock behavior (default 10s prepare if omitted).
  */
 export function normalizePeriodsForPlayback(periods: Period[], includeDefaultPrepare = true): Period[] {
-  const clean: Period[] = periods
+  const clean: Period[] = (Array.isArray(periods) ? periods : [])
     .filter(p => p && Number(p.totalSeconds) > 0)
     .map((p, idx) => ({
       ...p,

@@ -22,9 +22,6 @@ import {
   formatTimeMMSS,
   getCycleColorVar,
 } from '@/core/timer-math';
-import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
-import { useAuth } from '@/core/auth-provider';
-import { useSkin } from '../skin-provider';
 import type {
   DashboardViewProps,
   DetailViewProps,
@@ -39,9 +36,6 @@ export function ClassicDashboard({
   isGuest,
   loading,
 }: DashboardViewProps) {
-  const { skin, setSkin, openSkinPicker } = useSkin();
-  const { syncSkinToProfile } = useAuth();
-
   return (
     <div className="min-h-screen bg-[#3d3b3c] text-white">
       <div className="mx-auto max-w-xl">
@@ -59,26 +53,6 @@ export function ClassicDashboard({
             <User className="h-5 w-5" />
           </Link>
         </header>
-
-        <section className="px-4 pb-4">
-          <div className="mb-2 flex items-center justify-between">
-            <span
-              className="text-sm font-bold tracking-wide uppercase"
-              style={{ fontFamily: 'var(--skin-font-display)' }}
-            >
-              Skin
-            </span>
-            <SkinBannerButton label="Full-Screen Picker" />
-          </div>
-          <SkinPickerGallery
-            compact
-            selectedSkin={skin}
-            onSelectSkin={next => {
-              setSkin(next);
-              void syncSkinToProfile(next);
-            }}
-          />
-        </section>
 
         <main className="min-h-[calc(100vh-56px)] bg-white px-4 pb-24 pt-4 text-[#011627]">
         <div className="relative mb-4">
@@ -114,7 +88,7 @@ export function ClassicDashboard({
             </h2>
             <ul className="divide-y divide-black/10">
               {userTimers.map(timer => (
-                <li key={timer.id}>
+                <li key={`${timer.uid}-${timer.id}`}>
                   <Link
                     href={`/t/${timer.uid}/${timer.id}`}
                     className="flex items-center gap-4 py-3 text-sm hover:bg-black/5"
@@ -140,7 +114,7 @@ export function ClassicDashboard({
           </h2>
           <ul className="divide-y divide-black/10">
             {presetTimers.map(timer => (
-              <li key={timer.id}>
+              <li key={`${timer.uid}-${timer.id}`}>
                 <Link
                   href={`/t/${timer.uid}/${timer.id}`}
                   className="flex items-center gap-4 py-3 text-sm hover:bg-black/5"

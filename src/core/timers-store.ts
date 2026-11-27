@@ -58,6 +58,19 @@ export function loadLocalTimers(): Timer[] {
   return Object.values(readLocalMap()).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
 }
 
+function sanitizePeriods(raw: unknown): Period[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((p): p is Partial<Period> => Boolean(p && typeof p === 'object'))
+    .map((p, idx) => ({
+      ...p,
+      id: p.id || `period-${idx}`,
+      name: typeof p.name === 'string' ? p.name : '',
+      totalSeconds: Number(p.totalSeconds) || 0,
+      type: p.type === 'rest' ? 'rest' : p.type === 'prepare' ? 'prepare' : 'work',
+    }));
+}
+
 export async function fetchUserTimers(uid: string): Promise<Timer[]> {
   const { db } = getFirebaseClients();
   const snap = await getDocs(
@@ -71,8 +84,8 @@ export async function fetchUserTimers(uid: string): Promise<Timer[]> {
       uid: data.uid || uid,
       name: data.name || 'Untitled Timer',
       description: data.description,
-      tags: data.tags,
-      periods: Array.isArray(data.periods) ? data.periods : [],
+      tags: Array.isArray(data.tags) ? data.tags : undefined,
+      periods: sanitizePeriods(data.periods),
       file: data.file ?? null,
       isSearchable: Boolean(data.isSearchable),
       lastAccessed: data.lastAccessed ?? 0,
@@ -103,8 +116,8 @@ export async function fetchTimerById(uid: string, timerId: string): Promise<Time
         uid: data.uid || uid || SHARED_USER,
         name: data.name || 'Untitled Timer',
         description: data.description,
-        tags: data.tags,
-        periods: Array.isArray(data.periods) ? data.periods : [],
+        tags: Array.isArray(data.tags) ? data.tags : undefined,
+        periods: sanitizePeriods(data.periods),
         file: data.file ?? null,
         isSearchable: Boolean(data.isSearchable),
         lastAccessed: data.lastAccessed,

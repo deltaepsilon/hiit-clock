@@ -296,9 +296,6 @@ function RisoLogin(props: LoginViewProps) {
 }
 
 function RisoDashboard(props: DashboardViewProps) {
-  const { skin, setSkin, openSkinPicker } = useSkin();
-  const { syncSkinToProfile } = useAuth();
-
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto min-h-screen max-w-xl border-x-[3px] border-[#1b1b3a] pb-24">
@@ -316,18 +313,6 @@ function RisoDashboard(props: DashboardViewProps) {
             <User className="h-5 w-5" />
           </Link>
         </header>
-
-        <div className="border-b-[3px] border-[#1b1b3a] p-3">
-          <SkinPickerGallery
-            compact
-            selectedSkin={skin}
-            onSelectSkin={next => {
-              setSkin(next);
-              void syncSkinToProfile(next);
-            }}
-            onOpenFullScreen={openSkinPicker}
-          />
-        </div>
 
         <div className="relative border-b-[3px] border-[#1b1b3a]">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" />
@@ -357,7 +342,7 @@ function RisoDashboard(props: DashboardViewProps) {
             <div className="divide-y-[1.5px] divide-[#1b1b3a]">
               {props.userTimers.map(timer => (
                 <Link
-                  key={timer.id}
+                  key={`${timer.uid}-${timer.id}`}
                   href={`/t/${timer.uid}/${timer.id}`}
                   className="flex items-baseline gap-3 px-4 py-3 hover:bg-[#ffe800]"
                 >
@@ -378,7 +363,7 @@ function RisoDashboard(props: DashboardViewProps) {
         <div className="divide-y-[1.5px] divide-[#1b1b3a]">
           {props.presetTimers.map(timer => (
             <Link
-              key={timer.id}
+              key={`${timer.uid}-${timer.id}`}
               href={`/t/${timer.uid}/${timer.id}`}
               className="flex items-baseline gap-3 px-4 py-3 hover:bg-[#ffe800]"
             >

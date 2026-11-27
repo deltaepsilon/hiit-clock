@@ -328,9 +328,6 @@ function SketchbookLogin(props: LoginViewProps) {
 }
 
 function SketchbookDashboard(props: DashboardViewProps) {
-  const { skin, setSkin, openSkinPicker } = useSkin();
-  const { syncSkinToProfile } = useAuth();
-
   return (
     <div className="min-h-screen bg-[#eeefe9] text-[#151515]">
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 pb-24 pt-4">
@@ -343,21 +340,6 @@ function SketchbookDashboard(props: DashboardViewProps) {
             <User className="h-4 w-4" />
           </Link>
         </header>
-
-        <div className={winBox}>
-          <WindowBar title="appearance.theme" bg="#9b5cff" right="tap to switch" />
-          <div className="p-3">
-            <SkinPickerGallery
-              compact
-              selectedSkin={skin}
-              onSelectSkin={next => {
-                setSkin(next);
-                void syncSkinToProfile(next);
-              }}
-              onOpenFullScreen={openSkinPicker}
-            />
-          </div>
-        </div>
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
@@ -385,7 +367,7 @@ function SketchbookDashboard(props: DashboardViewProps) {
             <div className="divide-y divide-dashed divide-[#999]">
               {props.userTimers.map(timer => (
                 <Link
-                  key={timer.id}
+                  key={`${timer.uid}-${timer.id}`}
                   href={`/t/${timer.uid}/${timer.id}`}
                   className="flex items-center gap-3 px-4 py-3 text-sm font-bold hover:bg-[#fff6d9]"
                 >
@@ -405,7 +387,7 @@ function SketchbookDashboard(props: DashboardViewProps) {
           <div className="divide-y divide-dashed divide-[#999]">
             {props.presetTimers.map(timer => (
               <Link
-                key={timer.id}
+                key={`${timer.uid}-${timer.id}`}
                 href={`/t/${timer.uid}/${timer.id}`}
                 className="flex items-center gap-3 px-4 py-3 text-sm font-bold hover:bg-[#fff6d9]"
               >

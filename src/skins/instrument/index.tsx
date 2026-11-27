@@ -329,9 +329,6 @@ function InstrumentLogin(props: LoginViewProps) {
 }
 
 function InstrumentDashboard(props: DashboardViewProps) {
-  const { skin, setSkin } = useSkin();
-  const { syncSkinToProfile } = useAuth();
-
   return (
     <div className="min-h-screen bg-[#d7d7d3] font-mono text-[#2a2a28]">
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-5 pb-24 pt-5">
@@ -351,21 +348,6 @@ function InstrumentDashboard(props: DashboardViewProps) {
           <Link href="/settings" aria-label="Settings" className={`${keycap} flex h-11 w-12 items-center justify-center`}>
             <User className="h-4 w-4" />
           </Link>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-[10px] text-[#4a4a47] uppercase">
-            <span>chassis / skin</span>
-            <SkinBannerButton label="full-screen" />
-          </div>
-          <SkinPickerGallery
-            compact
-            selectedSkin={skin}
-            onSelectSkin={next => {
-              setSkin(next);
-              void syncSkinToProfile(next);
-            }}
-          />
         </div>
 
         <div className="relative">
@@ -393,7 +375,7 @@ function InstrumentDashboard(props: DashboardViewProps) {
             <div className="text-[10px] text-[#4a4a47] uppercase">saved patches</div>
             {props.userTimers.map(timer => (
               <Link
-                key={timer.id}
+                key={`${timer.uid}-${timer.id}`}
                 href={`/t/${timer.uid}/${timer.id}`}
                 className={`${keycap} flex items-center gap-3 px-3.5 py-3 text-xs`}
               >
@@ -411,7 +393,7 @@ function InstrumentDashboard(props: DashboardViewProps) {
           <div className="text-[10px] text-[#4a4a47] uppercase">factory presets</div>
           {props.presetTimers.map(timer => (
             <Link
-              key={timer.id}
+              key={`${timer.uid}-${timer.id}`}
               href={`/t/${timer.uid}/${timer.id}`}
               className={`${keycap} flex items-center gap-3 px-3.5 py-3 text-xs`}
             >
