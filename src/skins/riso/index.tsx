@@ -23,6 +23,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
@@ -86,6 +87,16 @@ function RisoLanding({ categories, isSignedIn }: LandingViewProps) {
             </Link>
           </div>
         </section>
+
+        <div className="flex items-baseline justify-between bg-[#1b1b3a] px-4 py-2 text-[#f3eee2]">
+          <span className="text-xl uppercase" style={{ fontFamily: 'var(--skin-font-display)' }}>
+            SEARCH PUBLIC WORKOUTS
+          </span>
+          <span className="text-[11px] font-bold tracking-wider uppercase">all timers</span>
+        </div>
+        <div className="border-b-[3px] border-[#1b1b3a] p-4">
+          <PublicWorkoutSearch />
+        </div>
 
         <div className="flex items-baseline justify-between bg-[#1b1b3a] px-4 py-2 text-[#f3eee2]">
           <span className="text-xl uppercase" style={{ fontFamily: 'var(--skin-font-display)' }}>

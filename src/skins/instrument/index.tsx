@@ -23,6 +23,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
@@ -109,6 +110,14 @@ function InstrumentLanding({ categories, isSignedIn }: LandingViewProps) {
           <Plus className="h-4 w-4" />
           <span>create new timer</span>
         </Link>
+
+        <div className="space-y-2">
+          <div className="flex justify-between text-[10px] tracking-wider text-[#4a4a47] uppercase">
+            <span>public index</span>
+            <span>free-text search</span>
+          </div>
+          <PublicWorkoutSearch />
+        </div>
 
         <div className="space-y-2">
           <div className="flex justify-between text-[10px] tracking-wider text-[#4a4a47] uppercase">

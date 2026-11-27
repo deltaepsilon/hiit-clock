@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ChevronRight, Plus, Search, User, X } from 'lucide-react';
+import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS } from '@/core/timer-math';
@@ -53,7 +54,17 @@ export function ClassicLanding({ categories, isSignedIn }: LandingViewProps) {
             </Link>
           </div>
 
-          <section className="mt-10 w-full space-y-3 text-left">
+          <section className="mt-8 w-full space-y-2 text-left">
+            <h2
+              className="text-xl font-bold tracking-wide uppercase"
+              style={{ fontFamily: 'var(--skin-font-display)' }}
+            >
+              Search Public Workouts
+            </h2>
+            <PublicWorkoutSearch />
+          </section>
+
+          <section className="mt-8 w-full space-y-3 text-left">
             <div className="flex items-center justify-between">
               <h2
                 className="text-xl font-bold tracking-wide uppercase"

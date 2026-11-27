@@ -23,6 +23,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
@@ -125,6 +126,13 @@ function SketchbookLanding({ categories, isSignedIn }: LandingViewProps) {
             <div className="pointer-events-none absolute bottom-2 right-2 hidden sm:block">
               <StopwatchMascot />
             </div>
+          </div>
+        </div>
+
+        <div className={winBox}>
+          <WindowBar title="search_public.app" bg="#dfe3ff" right="all workouts" />
+          <div className="p-3">
+            <PublicWorkoutSearch />
           </div>
         </div>
 
