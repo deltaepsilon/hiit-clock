@@ -9,7 +9,9 @@ import {
   Oswald,
 } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { SkinProvider } from '@/skins/skin-provider';
+import { GoogleAnalytics } from '@/components/ga4';
+import { AppProviders } from '@/components/providers';
+import { SITE_URL } from '@/lib/json-ld';
 import { DEFAULT_SKIN, SKIN_IDS, SKIN_STORAGE_KEY } from '@/skins/types';
 import '@/styles/globals.css';
 
@@ -50,11 +52,21 @@ const fontClasses = [
 const skinBootstrapScript = `(function(){try{var v=${JSON.stringify(SKIN_IDS)};var q=new URLSearchParams(location.search).get('skin');var s=q&&v.indexOf(q)!==-1?q:localStorage.getItem(${JSON.stringify(SKIN_STORAGE_KEY)});document.documentElement.dataset.skin=(s&&v.indexOf(s)!==-1)?s:${JSON.stringify(DEFAULT_SKIN)};}catch(e){document.documentElement.dataset.skin=${JSON.stringify(DEFAULT_SKIN)};}})();`;
 
 export const metadata: Metadata = {
-  title: 'HIIT Clock — Free Interval Timer for HIIT, Tabata, Kettlebell & Custom Workouts',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'HIIT Clock — Free Interval Timer for HIIT, Tabata, Kettlebell & Custom Workouts',
+    template: '%s — HIIT Clock',
+  },
   description:
-    'Create, customize, and share interval timers for HIIT, Tabata, Kettlebell, CrossFit, Powerlifting, and Stronglifts.',
-  icons: {
-    icon: '/images/favicon.ico',
+    'Free, ad-free interval timer for HIIT, Tabata, Kettlebell, CrossFit, Powerlifting, Stronglifts, and custom workouts.',
+  alternates: { canonical: '/' },
+  icons: { icon: '/images/favicon.ico' },
+  openGraph: {
+    type: 'website',
+    siteName: 'HIIT Clock',
+    title: 'HIIT Clock — Free Interval Timer',
+    description:
+      'Create, customize, and share interval timers for HIIT, Tabata, Kettlebell, CrossFit, and custom workouts.',
   },
 };
 
@@ -65,7 +77,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: skinBootstrapScript }} />
       </head>
       <body>
-        <SkinProvider>{children}</SkinProvider>
+        <GoogleAnalytics />
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

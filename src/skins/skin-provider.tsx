@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { setSkinUserProperty, trackEvent } from '@/lib/analytics';
 import { DEFAULT_SKIN, isSkinId, SKIN_STORAGE_KEY, type SkinId } from './types';
 
 interface SkinContextValue {
@@ -35,15 +36,22 @@ export function SkinProvider({ children }: { children: ReactNode }) {
         : DEFAULT_SKIN;
     setSkinState(initial);
     document.documentElement.dataset.skin = initial;
+    setSkinUserProperty(initial);
   }, []);
 
   const setSkin = useCallback((next: SkinId) => {
-    setSkinState(next);
+    setSkinState(prev => {
+      if (prev !== next) {
+        trackEvent('skin_change', { from_skin: prev, to_skin: next });
+        setSkinUserProperty(next);
+      }
+      return next;
+    });
     document.documentElement.dataset.skin = next;
     try {
       window.localStorage.setItem(SKIN_STORAGE_KEY, next);
     } catch {
-      // Ignore storage quota / private mode errors
+      // Ignore storage quota errors
     }
   }, []);
 

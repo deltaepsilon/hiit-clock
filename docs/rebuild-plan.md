@@ -90,45 +90,45 @@ Reference HTML designs for all 14 screens of the three new skins are extracted u
 - [ ] Configure Artifact Registry cleanup policy on `quiver-hiit-clock` (keep last 3 images).
 
 ### Phase 1: Core Timer Engine & Player
-- [ ] Port pure timer calculation utilities (`get-timer-cycles`, `get-current-period-stats`, `calculate-timer-total-seconds`, `seconds-to-duration`) to TypeScript with unit tests (`bun test`).
-- [ ] Build the interval playback engine (`useTimerEngine`): drift-corrected `performance.now()` / wall-clock ticking, Prepare / Work / Rest transitions, pause/resume/reset, skip ±10s, jump to period.
-- [ ] Build audio alert engine (Web Audio API + existing `double-chime.mp3`, `heartbeat.mp3`, `reverb-chime.mp3` with iOS/Safari audio unlock on user gesture) and 3-second visual flash alerts.
-- [ ] Add Screen Wake Lock (`navigator.wakeLock`), Media Session API (play/pause/next/prev controls), and keyboard + touch/swipe shortcuts.
-- [ ] Build responsive player UI (`/timer/play` and `/t/[uid]/[id]/play`) via the `SkinBundle` contract, starting with `classic` as default (`[data-skin="classic"]`): cycle + total progress bars, tap-to-cycle readout (`Countdown → Period → Cycle → Time → Description → Image`), upcoming-periods list, portrait/landscape layout, and optional cover/period image display.
+- [x] Port pure timer calculation utilities (`get-timer-cycles`, `get-current-period-stats`, `calculate-timer-total-seconds`, `seconds-to-duration`) to TypeScript with unit tests (`bun test`).
+- [x] Build the interval playback engine (`useTimerEngine`): drift-corrected `performance.now()` / wall-clock ticking, Prepare / Work / Rest transitions, pause/resume/reset, skip ±10s, jump to period.
+- [x] Build audio alert engine (Web Audio API + existing `double-chime.mp3`, `heartbeat.mp3`, `reverb-chime.mp3` with iOS/Safari audio unlock on user gesture) and 3-second visual flash alerts.
+- [x] Add Screen Wake Lock (`navigator.wakeLock`), Media Session API (play/pause/next/prev controls), and keyboard + touch/swipe shortcuts.
+- [x] Build responsive player UI (`/timer/play` and `/t/[uid]/[id]/play`) via the `SkinBundle` contract, starting with `classic` as default (`[data-skin="classic"]`): cycle + total progress bars, tap-to-cycle readout (`Countdown → Period → Cycle → Time → Description → Image`), upcoming-periods list, portrait/landscape layout, and optional cover/period image display.
 
 ### Phase 2: Preset Library, Landing Page, Analytics & SEO/GEO
-- [ ] Convert `app/data/*.json` (8 categories, ~67 presets) into typed static modules.
-- [ ] Build `/` landing page (clean, fast, ad-free, immediate "Start Quick Timer" / "Create Timer" + browse categories; run all published copy through `humanizer`).
-- [ ] Build statically generated `/browse/[category]` pages and preset detail pages with full server-rendered interval breakdowns (so non-JS and LLM crawlers see complete workout content).
-- [ ] **JSON-LD structured data:**
+- [x] Convert `app/data/*.json` (8 categories, ~67 presets) into typed static modules.
+- [x] Build `/` landing page (clean, fast, ad-free, immediate "Start Quick Timer" / "Create Timer" + browse categories; run all published copy through `humanizer`).
+- [x] Build statically generated `/browse/[category]` pages and preset detail pages with full server-rendered interval breakdowns (so non-JS and LLM crawlers see complete workout content).
+- [x] **JSON-LD structured data:**
   - `WebApplication` / `SoftwareApplication` on `/`
   - `CollectionPage` + `ItemList` on `/browse/[category]`
   - `HowTo` (with ISO 8601 duration & interval steps) + `BreadcrumbList` on preset and shared timer detail pages
   - `FAQPage` on `/` and `/support`
-- [ ] **Crawlability & LLM/GEO discovery:**
+- [x] **Crawlability & LLM/GEO discovery:**
   - `app/sitemap.ts` covering `/`, all 8 `/browse/*` categories, and all ~67 preset timer pages (replacing legacy Node 14 `http` sitemap function).
   - `app/robots.ts` explicitly allowing search and LLM crawlers (`Googlebot`, `GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`, `Applebot-Extended`) on public routes while disallowing `/dashboard`, `/settings`, `/login`, `/timer/create`, `/timer/edit`.
   - Root `/llms.txt` summarizing HIIT Clock, workout categories, and direct links to popular preset timers.
   - Canonical URLs, Open Graph, and Twitter metadata on every public route.
-- [ ] **GA4 Analytics upgrade:** Replace dead `UA-6859198-23` with GA4; track core events (`timer_start`, `timer_complete`, `timer_create`, `timer_share`, `skin_change`) and set `skin` user property (`classic` / `modern`) to measure redesign adoption.
-- [ ] Add fast client-side search across presets (and user's own timers on `/dashboard`).
+- [x] **GA4 Analytics upgrade:** Replace dead `UA-6859198-23` with GA4; track core events (`timer_start`, `timer_complete`, `timer_create`, `timer_share`, `skin_change`) and set `skin` user property (`classic` / `modern`) to measure redesign adoption.
+- [x] Add fast client-side search across presets (and user's own timers on `/dashboard`).
 
 ### Phase 3: Auth, Dashboard, Settings & Timer Builder
-- [ ] Implement Auth (`/login`): Guest (`localStorage`) by default, **Google** + **Email Magic Link** sign-in, anonymous-to-Google/Email upgrade flow, and a clear note for former Facebook users ("Used Facebook before? Enter your Facebook email for a sign-in link").
-- [ ] Implement `/dashboard`: reads `localStorage` timers for guests and `users/{uid}/timers` (Firestore) for signed-in users, with search, duplicate, delete, and share links.
-- [ ] Implement Timer Builder (`/timer/create`, `/timer/edit`):
+- [x] Implement Auth (`/login`): Guest (`localStorage`) by default, **Google** + **Email Magic Link** sign-in, anonymous-to-Google/Email upgrade flow, and a clear note for former Facebook users ("Used Facebook before? Enter your Facebook email for a sign-in link").
+- [x] Implement `/dashboard`: reads `localStorage` timers for guests and `users/{uid}/timers` (Firestore) for signed-in users, with search, duplicate, delete, and share links.
+- [x] Implement Timer Builder (`/timer/create`, `/timer/edit`):
   - Name, description, tags, public/shareable toggle.
   - Period list editor: add/edit/duplicate/reorder/bulk-edit Prepare, Work, Rest periods (plus quick templates like Tabata 20/10, EMOM, AMRAP).
   - Optional cover & per-period image uploader using native browser `createImageBitmap` + `OffscreenCanvas` -> WebP upload to `users/{uid}/{timerId}/{key}` in Firebase Storage, cleaning up removed Storage files on save/delete.
-- [ ] Implement `/settings`: username (`profiles/{uid}`), sound alerts toggle, flash alerts toggle, sound chime picker with live preview, and **4-way skin switcher** (`classic` / `instrument` / `sketchbook` / `riso`, persisted to `localStorage` and Firestore settings for adoption tracking).
-- [ ] Implement SSR shared timer detail page (`/t/[uid]/[id]` + legacy `/timer?id=...&userId=...` handler) with dynamic Open Graph metadata and one-click "Play" / "Clone to My Timers".
+- [x] Implement `/settings`: username (`profiles/{uid}`), sound alerts toggle, flash alerts toggle, sound chime picker with live preview, and **4-way skin switcher** (`classic` / `instrument` / `sketchbook` / `riso`, persisted to `localStorage` and Firestore settings for adoption tracking).
+- [x] Implement SSR shared timer detail page (`/t/[uid]/[id]` + legacy `/timer?id=...&userId=...` handler) with dynamic Open Graph metadata and one-click "Play" / "Clone to My Timers".
 
 ### Phase 4: Implement Additional Skins (`instrument`, `sketchbook`, `riso`)
-- [ ] Configure `next/font/google` for all skin typefaces (`Doto`, `IBM Plex Mono`, `Bricolage Grotesque`, `JetBrains Mono`, `Anton`, `Archivo`) and per-skin CSS token blocks in `src/styles/skins.css`.
-- [ ] Build `src/skins/instrument/` (all 9 screens + portrait/landscape/desktop player) matching `docs/hiit-clock-skins/instrument/`.
-- [ ] Build `src/skins/sketchbook/` (all 9 screens + stopwatch mascot SVG + portrait/landscape/desktop player) matching `docs/hiit-clock-skins/sketchbook/`.
-- [ ] Build `src/skins/riso/` (all 9 screens + multiply overprint numerals + portrait/landscape/desktop player) matching `docs/hiit-clock-skins/riso/`.
-- [ ] Visual parity & feature-parity check across all 4 skins (including switching skins live mid-session, keyboard/touch controls, image uploads, and multi-select period editing).
+- [x] Configure `next/font/google` for all skin typefaces (`Doto`, `IBM Plex Mono`, `Bricolage Grotesque`, `JetBrains Mono`, `Anton`, `Archivo`) and per-skin CSS token blocks in `src/styles/skins.css`.
+- [x] Build `src/skins/instrument/` (all 9 screens + portrait/landscape/desktop player) matching `docs/hiit-clock-skins/instrument/`.
+- [x] Build `src/skins/sketchbook/` (all 9 screens + stopwatch mascot SVG + portrait/landscape/desktop player) matching `docs/hiit-clock-skins/sketchbook/`.
+- [x] Build `src/skins/riso/` (all 9 screens + multiply overprint numerals + portrait/landscape/desktop player) matching `docs/hiit-clock-skins/riso/`.
+- [x] Visual parity & feature-parity check across all 4 skins (including switching skins live mid-session, keyboard/touch controls, image uploads, and multi-select period editing).
 
 ### Phase 5: PWA, Polish & Cutover
 - [ ] Add PWA manifest + lightweight offline caching so workouts run reliably without signal.
@@ -184,3 +184,4 @@ Reference HTML designs for all 14 screens of the three new skins are extracted u
 
 - **2026-11-27**: Added `projects/hiit-clock` submodule to `quiver-hq` on port `3300`, cut `archive-2019` branch, audited `quiver-hiit-clock` production usage (Auth, Firestore, Storage, Traffic, Facebook impact), and wrote this rebuild plan.
 - **2026-11-27**: Completed Phase 0 scaffold on `master` — enabled Email Link auth on `quiver-hiit-clock`, preserved presets/sounds/icons, scaffolded Next.js 16 + Tailwind v4 + 4-skin token/font engine + `apphosting.yaml` + `package-lock.json`, verified `typecheck` and standalone `build`.
+- **2026-11-27**: Completed Phases 1–4 on `master` — built headless timer engine (with `bun test` unit tests), audio/flash/Wake Lock/Media Session, preset catalog + SEO/GEO (`sitemap.xml`, `robots.txt`, `/llms.txt`, JSON-LD) + GA4 (`G-1LKFP2FCRH`), Auth (Google + Magic Link + Guest), Firestore + WebP Storage builder with multi-select & Period Sheet, SSR shared timer detail (`/t/[uid]/[id]` + legacy `/timer`), and all 4 skins (`classic`, `instrument`, `sketchbook`, `riso`). Verified with `bun test`, `tsc --noEmit`, `next build`, and Playwright E2E + visual screenshot audit across all 4 skins.
