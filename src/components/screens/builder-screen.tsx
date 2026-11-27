@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { WorkoutChatPanel, type GeneratedTimerPatch } from '@/components/workout-chat-panel';
 import { useAuth } from '@/core/auth-provider';
 import { compressImageToWebP } from '@/core/image-compress';
 import { deleteTimer, fetchTimerById, saveTimer } from '@/core/timers-store';
@@ -42,6 +43,10 @@ export function BuilderScreen({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingPeriod, setEditingPeriod] = useState<Period | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [gymId, setGymId] = useState<string | undefined>(undefined);
+  const [equipmentRequired, setEquipmentRequired] = useState<string[]>([]);
+  const [bodyRegions, setBodyRegions] = useState<string[]>([]);
+  const [primaryMuscles, setPrimaryMuscles] = useState<string[]>([]);
 
   useEffect(() => {
     if (mode !== 'edit' || !timerId) return;
@@ -53,6 +58,10 @@ export function BuilderScreen({
       setDescription(found.description || '');
       setIsSearchable(Boolean(found.isSearchable));
       setCoverFile(found.file ?? null);
+      setGymId(found.gymId);
+      setEquipmentRequired(found.equipmentRequired ?? []);
+      setBodyRegions(found.bodyRegions ?? []);
+      setPrimaryMuscles(found.primaryMuscles ?? []);
       const hydrated = found.periods.map(p => ({ ...p, id: p.id || newPeriodId() }));
       setPeriods(
         hydrated[0]?.type === 'prepare' ? hydrated : [{ ...DEFAULT_PREPARE_PERIOD }, ...hydrated]
@@ -189,6 +198,10 @@ export function BuilderScreen({
           isSearchable,
           file: coverFile,
           periods,
+          gymId,
+          equipmentRequired,
+          bodyRegions,
+          primaryMuscles,
         },
       });
       trackEvent('timer_create', { timer_id: saved.id, periods: saved.periods.length });
@@ -222,9 +235,34 @@ export function BuilderScreen({
     router.push('/dashboard');
   }, [confirmDelete, previousTimer, user, router]);
 
+  const handleApplyAiWorkout = useCallback((patch: GeneratedTimerPatch) => {
+    setName(patch.name);
+    if (patch.description !== undefined) setDescription(patch.description);
+    setPeriods(patch.periods);
+    if (patch.gymId !== undefined) setGymId(patch.gymId);
+    if (patch.equipmentRequired) setEquipmentRequired(patch.equipmentRequired);
+    if (patch.bodyRegions) setBodyRegions(patch.bodyRegions);
+    if (patch.primaryMuscles) setPrimaryMuscles(patch.primaryMuscles);
+    setIsDirty(true);
+  }, []);
+
   const Builder = skin.Builder;
   return (
-    <Builder
+    <div>
+      <div className="mx-auto max-w-xl px-4 pt-3">
+        <WorkoutChatPanel
+          currentName={name}
+          currentDescription={description}
+          currentPeriods={periods}
+          selectedGymId={gymId}
+          onSelectGymId={next => {
+            setGymId(next);
+            setIsDirty(true);
+          }}
+          onApplyWorkout={handleApplyAiWorkout}
+        />
+      </div>
+      <Builder
       mode={mode}
       name={name}
       description={description}
@@ -275,5 +313,6 @@ export function BuilderScreen({
       onSave={handleSave}
       onDeleteClick={handleDeleteClick}
     />
+    </div>
   );
 }

@@ -568,7 +568,7 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
             className="relative flex w-full cursor-pointer flex-col items-start gap-1.5 p-4 text-left"
           >
             <span className="-rotate-2 rounded-full border-[1.5px] border-[#151515] bg-[#f54e00] px-3 py-0.5 text-xs font-extrabold text-white">
-              {snapshot.isComplete ? 'DONE!' : `${activePeriod?.type.toUpperCase()} · ${activePeriod?.name}`}
+              {snapshot.isComplete ? 'DONE!' : activePeriod?.type.toUpperCase() || 'READY'}
             </span>
 
             {readoutMode === 'IMAGE' && activeImage ? (
@@ -577,15 +577,20 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
             ) : readoutMode === 'DESCRIPTION' ? (
               <p className="py-4 text-sm leading-relaxed">{timer.description}</p>
             ) : (
-              <span className="text-7xl leading-none font-extrabold tracking-tight sm:text-8xl">
-                {readoutMode === 'PERIOD'
-                  ? formatTimeMMSS(snapshot.periodSecondsElapsed, true)
-                  : readoutMode === 'CYCLE'
-                    ? formatTimeMMSS(snapshot.cycleSecondsElapsed, true)
-                    : readoutMode === 'TIME'
-                      ? formatTimeMMSS(snapshot.secondsElapsed, true)
-                      : formatTimeMMSS(snapshot.periodSecondsRemaining, true)}
-              </span>
+              <>
+                <span className="text-7xl leading-none font-extrabold tracking-tight sm:text-8xl">
+                  {readoutMode === 'PERIOD'
+                    ? formatTimeMMSS(snapshot.periodSecondsElapsed, true)
+                    : readoutMode === 'CYCLE'
+                      ? formatTimeMMSS(snapshot.cycleSecondsElapsed, true)
+                      : readoutMode === 'TIME'
+                        ? formatTimeMMSS(snapshot.secondsElapsed, true)
+                        : formatTimeMMSS(snapshot.periodSecondsRemaining, true)}
+                </span>
+                <span className="max-w-[78%] text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+                  {snapshot.isComplete ? 'Workout Complete!' : activePeriod?.name || 'Ready'}
+                </span>
+              </>
             )}
 
             <div className="h-3 w-2/3 overflow-hidden rounded-full border-[1.5px] border-[#151515] bg-[#eeefe9]">

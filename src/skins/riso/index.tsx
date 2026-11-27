@@ -585,12 +585,17 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
           </div>
         </button>
 
-        {/* Indigo banner */}
-        <div className="flex items-center justify-between bg-[#1b1b3a] px-3 py-1.5 text-[#f3eee2]">
-          <span className="text-3xl leading-none uppercase" style={{ fontFamily: 'var(--skin-font-display)' }}>
-            {snapshot.isComplete ? 'FINISH!' : `${activePeriod?.type.toUpperCase() || 'READY'}!`}
+        {/* Indigo banner — prominent active period name */}
+        <div className="flex items-center justify-between gap-2 bg-[#1b1b3a] px-3 py-2 text-[#f3eee2]">
+          <span
+            className="text-4xl leading-none uppercase sm:text-5xl"
+            style={{ fontFamily: 'var(--skin-font-display)' }}
+          >
+            {snapshot.isComplete ? 'FINISH!' : activePeriod?.name || 'READY'}
           </span>
-          <span className="truncate text-base font-black uppercase">{activePeriod?.name}</span>
+          <span className="shrink-0 bg-[#ffe800] px-2 py-0.5 text-xs font-black text-[#1b1b3a] uppercase">
+            {activePeriod?.type || 'ready'}
+          </span>
         </div>
         <div className="h-2 bg-[#e2dccd]">
           <div className="h-full bg-[#ffe800]" style={{ width: `${snapshot.periodProgress * 100}%` }} />

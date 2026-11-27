@@ -390,7 +390,10 @@ export function ClassicPlayer({
               <div className="font-mono text-7xl font-medium tracking-tight sm:text-8xl">
                 {formatTimeMMSS(snapshot.periodSecondsRemaining)}
               </div>
-              <div className="mt-3 text-2xl font-medium">
+              <div
+                className="mt-3 max-w-full px-2 text-4xl leading-tight font-bold tracking-wide uppercase sm:text-6xl"
+                style={{ fontFamily: 'var(--skin-font-display)' }}
+              >
                 {snapshot.isComplete ? 'Complete!' : activePeriod?.name || 'Ready'}
               </div>
             </>

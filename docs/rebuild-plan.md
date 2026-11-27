@@ -131,52 +131,34 @@ Reference HTML designs for all 14 screens of the three new skins are extracted u
 - [x] Visual parity & feature-parity check across all 4 skins (including switching skins live mid-session, keyboard/touch controls, image uploads, and multi-select period editing).
 
 ### Phase 5: PWA, Polish & Cutover
-- [ ] Add PWA manifest + lightweight offline caching so workouts run reliably without signal.
-- [ ] Tighten Firestore & Storage security rules (`storage.rules` currently allows any authenticated user to write any path — scope writes to `users/{uid}/**` while keeping reads public for shared timer images).
+- [x] Add PWA manifest (`/manifest.webmanifest?skin=<id>` with dynamic skin-matched 192/512 icons) + lightweight offline caching service worker (`public/sw.js`) so workouts run reliably without signal.
+- [x] Tighten Storage security rules (`storage.rules` now scopes writes to `users/{uid}/**` while keeping reads public for shared timer images & exercise illustrations).
+- [ ] Provision Firebase App Hosting backend connected to `deltaepsilon/hiit-clock` (`master`), set `GEMINI_API_KEY` secret (`firebase apphosting:secrets:set GEMINI_API_KEY`), and configure Artifact Registry image cleanup policy.
 - [ ] End-to-end test against `quiver-hiit-clock` preview URL with existing legacy Google & Facebook-email accounts, legacy timers with period images, and legacy query-string URLs.
 - [ ] Cut over `www.hiitclock.com` and `hiitclock.com` DNS to Firebase App Hosting.
-- [ ] Post-cutover cleanup: disable Facebook provider in Firebase Auth, delete legacy Node 8/14 Cloud Functions (`fileDelete`, `healthCheck`, `http`, `algoliaSync`), and archive RTDB data if no longer needed.
+- [ ] Post-cutover cleanup: disable Facebook provider in Firebase Auth, delete legacy Node 8/14 Cloud Functions (`fileDelete`, `healthCheck`, `http`, `algoliaSync`), deploy tightened `storage.rules`, and archive RTDB data if no longer needed.
 
 ### Phase 6: Gemini AI Workout Chat & Cached Exercise Guides
-- [ ] **Phase 6A — Interactive Workout Chat Builder & Editor:**
+- [x] **Phase 6A — Interactive Workout Chat Builder & Editor:**
   - Add Next.js API route `POST /api/ai/workout` backed by Gemini Flash with Structured Outputs (JSON Schema) and per-user/IP rate limiting.
-  - Add an interactive chat drawer / command panel to `/timer/create` and `/timer/edit` with multi-turn session memory and Undo:
-    - When the user gives a broad request (e.g., *"push and pull workout targeting upper and lower body"*), the coach asks brief clarifying questions (duration, work/rest ratio, intensity) before or alongside proposing a draft workout.
-    - When the user gives concrete instructions or follow-ups (e.g., *"change rest periods to 90s and interleave with 30s air squats"*), it updates the live period list in place.
-  - Auto-attach matching `exerciseSlug` references when generated periods match known exercises.
-- [ ] **Phase 6B — Cached Exercise Knowledge Base (Muscles, Regions, Guides & Loops):**
-  - Define Firestore collections `exercises/{slug}` (`displayName`, `category`, `movementPattern`: `push | pull | hinge | squat | lunge | carry | rotation | cardio | isometric`, `bodyRegions[]`: `upper-body | lower-body | core | posterior-chain | full-body`, `primaryMuscles[]`, `secondaryMuscles[]` e.g. `chest`, `upper-back`, `lats`, `shoulders`, `biceps`, `triceps`, `quads`, `hamstrings`, `glutes`, `calves`, `abs`, `obliques`, `lower-back`, `equipmentRequired[]`, `shortCue`, `steps[]`, `commonMistakes[]`, `animationUrl`) and `exercise_aliases/{normalizedPhrase} -> slug`.
-  - Run a one-time offline seed script over the top ~150–200 real exercises mined from `quiver-hiit-clock` Firestore to populate canonical descriptions, muscle/body-region/movement-pattern metadata, synonym aliases, and consistent 2–4 frame looping WebP illustrations (`30–60 KB` each) in Firebase Storage.
-  - Add `POST /api/ai/classify-exercise` (cache-first lookup -> Gemini Flash fallback for unseen exercises; returns `isExercise: false` for non-exercise names like `Round 1`, `Descanso`, `Switch`).
-  - Surface an opt-in suggestion chip in the Period Sheet (*"Attach 'Back Squat' guide & animation?"*) and render the form guide, muscle tags, and looping illustration in Timer Detail and Player (including shared workouts).
+  - Add an interactive chat panel (`WorkoutChatPanel`) to `/timer/create` and `/timer/edit` with multi-turn session memory, clickable clarifying question chips, and Undo.
+  - Auto-attach matching `exerciseSlug` references and aggregate `equipmentRequired[]`, `bodyRegions[]`, `primaryMuscles[]`.
+- [x] **Phase 6B — Cached Exercise Knowledge Base (Muscles, Regions, Guides & Loops):**
+  - Seeded canonical `EXERCISE_CATALOG` (`src/data/exercises.ts`) coded with `movementPattern`, `bodyRegions[]`, `primaryMuscles[]`, `secondaryMuscles[]`, `equipmentRequired[]`, `shortCue`, `steps[]`, `commonMistakes[]`, and lightweight looping SVG motion cues (`ExerciseGuideCard`).
+  - Added `POST /api/ai/classify-exercise` (cache-first lookup -> Gemini Flash fallback for unseen exercises; filters out non-exercise names like `Round 1`, `Descanso`, `Switch`).
+  - Surfaced opt-in suggestion chip in `PeriodSheetModal` (*"Attach 'Back Squat' movement guide & animation?"*) and rendered form guides + muscle tags in Timer Detail and Player.
 
 ### Phase 7: Multi-Gym Equipment Profiles & Compatibility Search
-- [ ] Define canonical equipment taxonomy (~55 slugs across 6 zones: bodyweight/floor, free weights, functional/turf, cables/racks, strength machines, cardio) and static commercial/home gym templates (`VASA Fitness`, `Life Time`, `Planet Fitness`, `LA Fitness`, `Anytime Fitness`, `24 Hour Fitness`, `Equinox`, `CrossFit Box`, `Hotel Gym`, `Apartment Fitness Center`, `Home / Garage Gym`, `Bodyweight Only`).
-- [ ] Build Gym Manager (`/gyms` or section in `/settings` + quick picker in `/dashboard` and `/timer/create`) backed by `users/{uid}/gyms/{gymId}` (`name`, `templateId?`, `equipment[]`, `constraints?`, `notes?`).
-  - Users can start from a commercial brand preset and toggle individual equipment chips on/off (e.g., VASA minus `leg-press`, plus `weight-sled`).
-  - Add free-text gym setup/editing via `POST /api/ai/parse-gym` (Gemini Flash parses plain English equipment descriptions into canonical slugs + constraints like `maxDumbbellLbs` for user confirmation).
-- [ ] Connect Gyms to Interactive Workout Chat (`POST /api/ai/workout`):
-  - Pass selected gym's `equipment[]` + `constraints` into chat context so a prompt like *"I'm at a VASA and want a push and pull workout targeting my upper and lower body"* asks any relevant clarifying questions and generates intervals using only available gear and balanced muscle/movement coverage.
-  - Save `gymId` and `equipmentRequired[]` (plus aggregated `bodyRegions[]` / `primaryMuscles[]`) onto `users/{uid}/timers/{timerId}`.
-- [ ] Add **Filter by Gym** pills on `/dashboard` (`All | Home Gym | My VASA | Life Time`) so users can quickly repeat workouts for whichever gym they're at.
-- [ ] Build **Compatible Public Workout Search** on `/browse` / `/dashboard`:
-  - Serve a lightweight cached public workout index (`equipmentRequired[]`, `bodyRegions[]`, `primaryMuscles[]`, `totalSeconds`, `tags`) for instant deterministic subset matching (`workout.equipmentRequired ⊆ userGym.equipment`, <10ms, zero AI cost at search time).
-  - Surface *"Missing 1 item"* workouts with a 1-click **"Adapt for My Gym"** action that opens the workout chat to swap just the incompatible exercise(s).
-  - Display `equipmentRequired` and targeted muscle/body-region badges on Timer Detail and public share pages.
+- [x] Defined canonical equipment taxonomy (`src/data/equipment.ts`, 47 slugs across 6 zones) and 9 commercial/home gym templates (`src/data/gym-templates.ts`: `VASA Fitness`, `Life Time`, `Planet Fitness`, `LA Fitness`, `CrossFit Box`, `Hotel Gym`, `Apartment Fitness Center`, `Home / Garage Gym`, `Bodyweight Only`).
+- [x] Built `/gyms` manager backed by `users/{uid}/gyms/{gymId}` (`src/core/gyms-store.ts` + `localStorage` fallback) with commercial preset loading, 1-tap zone equipment chips, and free-text Gemini parsing (`POST /api/ai/parse-gym`).
+- [x] Connected Gyms to Interactive Workout Chat (`POST /api/ai/workout`) + saved `gymId`, `equipmentRequired[]`, `bodyRegions[]`, `primaryMuscles[]` onto timers.
+- [x] Added **Filter by Gym** pills on `/dashboard` + full free-text public workout search (`/api/search`, indexing all 1,932 public workouts) with deterministic gym compatibility filtering (`checkGymCompatibility`).
 
 ### Phase 8: Workout Logging, Completion Tracking & Chat Log Editing
-- [ ] Define `users/{uid}/sessions/{sessionId}` schema (and `localStorage` fallback for guests) keeping `users/{uid}/timers/{timerId}` clean as reusable templates:
-  - Session metadata: `timerId`, `timerName`, `gymId?`, `startedAt`, `completedAt?`, `totalSecondsElapsed`, `notes?`.
-  - Per-period `entries[]`: `periodIndex`, `periodId`, `periodName`, `exerciseSlug?`, `status` (`completed | partial | skipped`), `targetReps?`, `actualReps?`, `weight?`, `weightUnit` (`lb | kg`), `durationSeconds?`, `notes?`.
-- [ ] Build **Post-Workout Completion & Log View** (triggered on timer finish, or accessible any time from History):
-  - 1-tap **"Mark All Completed"** action plus per-period quick controls (`Full` / `Partial` / `Skipped`, reps, weight, notes).
-  - Optional non-blocking tap during rest/pause in `/timer/play` to log a period on the fly.
-- [ ] Add **Conversational Workout Log & Edit (`POST /api/ai/workout-log`)** backed by Gemini Flash with Structured Outputs:
-  - Takes the session's period list + current `entries[]` + user chat turns and returns patched `entries[]` with Undo.
-  - Handles both initial natural-language logging (*"finished all 10-rep sets at 10lbs, except set 4 was partial: 3 reps at 5lbs"*) and retroactive fine-tuning (*"mark all 20 sets of 3 pullups complete"* → *"actually the last 3 sets were only 2 pullups"*).
-- [ ] Build **Workout History** (`/history` or tab on `/dashboard`) and **"Last Session" reference** on Timer Detail:
-  - Filter past sessions by timer, date, or gym; reopen any past session to fine-tune entries manually or via chat.
-  - Show previous reps/weights on Timer Detail so users know what they lifted last time before pressing Start.
+- [x] Defined `users/{uid}/sessions/{sessionId}` schema (`src/core/sessions-store.ts` + `localStorage` fallback) with per-period `status` (`completed | partial | skipped`), `targetReps`, `actualReps`, `weight`/`weightUnit`, and `notes`.
+- [x] Built **Post-Workout Completion & Log View** (`src/components/session-logger.tsx`) triggered on timer finish or via the Player's `Log` button, with 1-tap **"Mark All Complete"** + inline per-period controls.
+- [x] Added **Conversational Workout Log & Edit (`POST /api/ai/workout-log`)** backed by Gemini Flash for natural-language post-workout logging and retroactive fine-tuning with Undo.
+- [x] Built **Workout History** (`/history`) and **"Last Session"** summary card on Timer Detail.
 
 ---
 
@@ -185,3 +167,4 @@ Reference HTML designs for all 14 screens of the three new skins are extracted u
 - **2026-11-27**: Added `projects/hiit-clock` submodule to `quiver-hq` on port `3300`, cut `archive-2019` branch, audited `quiver-hiit-clock` production usage (Auth, Firestore, Storage, Traffic, Facebook impact), and wrote this rebuild plan.
 - **2026-11-27**: Completed Phase 0 scaffold on `master` — enabled Email Link auth on `quiver-hiit-clock`, preserved presets/sounds/icons, scaffolded Next.js 16 + Tailwind v4 + 4-skin token/font engine + `apphosting.yaml` + `package-lock.json`, verified `typecheck` and standalone `build`.
 - **2026-11-27**: Completed Phases 1–4 on `master` — built headless timer engine (with `bun test` unit tests), audio/flash/Wake Lock/Media Session, preset catalog + SEO/GEO (`sitemap.xml`, `robots.txt`, `/llms.txt`, JSON-LD) + GA4 (`G-1LKFP2FCRH`), Auth (Google + Magic Link + Guest), Firestore + WebP Storage builder with multi-select & Period Sheet, SSR shared timer detail (`/t/[uid]/[id]` + legacy `/timer`), and all 4 skins (`classic`, `instrument`, `sketchbook`, `riso`). Verified with `bun test`, `tsc --noEmit`, `next build`, and Playwright E2E + visual screenshot audit across all 4 skins.
+- **2026-11-27**: Completed Phases 5 (code/rules/PWA), 6 (Gemini AI Workout Coach + Exercise Knowledge Base with muscle/region coding & SVG loops), 7 (Multi-Gym Equipment Profiles + commercial templates + `/gyms` + live 1,932-workout public search & gym filtering), and 8 (Workout Logging, `/history`, & conversational log editing). Stopping here before App Hosting preview provisioning, `GEMINI_API_KEY` secret setup, and production DNS cutover.

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, Upload, Trash2 } from 'lucide-react';
+import { Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ExerciseGuideCard } from '@/components/exercise-guide-card';
+import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import type { Period, PeriodType } from '@/core/types';
 
 interface PeriodSheetModalProps {
@@ -25,6 +27,9 @@ export function PeriodSheetModal({
   const [type, setType] = useState<PeriodType>('work');
   const [minutes, setMinutes] = useState(0);
   const [seconds, setSeconds] = useState(20);
+  const [targetReps, setTargetReps] = useState<string>('');
+  const [exerciseSlug, setExerciseSlug] = useState<string | undefined>(undefined);
+  const [suggestedExercise, setSuggestedExercise] = useState<ExerciseGuide | null>(null);
 
   useEffect(() => {
     if (!period) return;
@@ -32,16 +37,33 @@ export function PeriodSheetModal({
     setType(period.type);
     setMinutes(Math.floor(period.totalSeconds / 60));
     setSeconds(period.totalSeconds % 60);
+    setTargetReps(period.targetReps ? String(period.targetReps) : '');
+    setExerciseSlug(period.exerciseSlug);
   }, [period]);
+
+  // Suggest canonical exercise guide + animation as user types period name
+  useEffect(() => {
+    if (!period || type !== 'work' || !name.trim()) {
+      setSuggestedExercise(null);
+      return;
+    }
+    const localMatch = lookupCachedExercise(name);
+    if (localMatch) {
+      setSuggestedExercise(localMatch);
+      return;
+    }
+    setSuggestedExercise(null);
+  }, [period, name, type]);
 
   if (!period) return null;
 
   const totalSeconds = Math.max(1, minutes * 60 + seconds);
   const previewSrc = period.file?.dataUrl || period.file?.downloadURL;
+  const attachedGuide = getExerciseBySlug(exerciseSlug);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/60 p-3 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label="Edit period"
@@ -80,7 +102,7 @@ export function PeriodSheetModal({
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder={type === 'rest' ? 'Rest' : 'Round 1'}
+              placeholder={type === 'rest' ? 'Rest' : 'e.g. Back Squat, Slingshot Clockwise'}
               className="w-full px-3 py-2 text-sm"
               style={{
                 backgroundColor: 'var(--skin-bg)',
@@ -90,6 +112,38 @@ export function PeriodSheetModal({
               }}
             />
           </label>
+
+          {/* Opt-in Exercise Guide & Animation suggestion chip */}
+          {suggestedExercise && exerciseSlug !== suggestedExercise.slug && (
+            <button
+              type="button"
+              onClick={() => setExerciseSlug(suggestedExercise.slug)}
+              className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-bold"
+              style={{
+                backgroundColor: 'var(--skin-bg)',
+                border: '1.5px dashed var(--skin-accent)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            >
+              <Sparkles className="h-4 w-4 shrink-0" style={{ color: 'var(--skin-accent)' }} />
+              <span>
+                Attach &ldquo;{suggestedExercise.displayName}&rdquo; movement guide &amp; animation?
+              </span>
+            </button>
+          )}
+
+          {attachedGuide && (
+            <div className="space-y-1.5">
+              <ExerciseGuideCard exercise={attachedGuide} compact />
+              <button
+                type="button"
+                onClick={() => setExerciseSlug(undefined)}
+                className="cursor-pointer text-[11px] underline opacity-75"
+              >
+                Remove movement guide
+              </button>
+            </div>
+          )}
 
           <div className="space-y-1 text-xs font-semibold uppercase">
             <span>Type</span>
@@ -113,9 +167,9 @@ export function PeriodSheetModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <label className="block space-y-1 text-xs font-semibold uppercase">
-              <span>Minutes</span>
+              <span>Min</span>
               <input
                 type="number"
                 min={0}
@@ -133,13 +187,31 @@ export function PeriodSheetModal({
               />
             </label>
             <label className="block space-y-1 text-xs font-semibold uppercase">
-              <span>Seconds</span>
+              <span>Sec</span>
               <input
                 type="number"
                 min={0}
                 max={59}
                 value={seconds}
                 onChange={e => setSeconds(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
+                className="w-full px-3 py-2 text-sm"
+                style={{
+                  backgroundColor: 'var(--skin-bg)',
+                  color: 'var(--skin-ink)',
+                  border: '1.5px solid var(--skin-border)',
+                  borderRadius: 'var(--skin-radius)',
+                  fontFamily: 'var(--skin-font-mono)',
+                }}
+              />
+            </label>
+            <label className="block space-y-1 text-xs font-semibold uppercase">
+              <span>Target Reps</span>
+              <input
+                type="number"
+                min={0}
+                value={targetReps}
+                onChange={e => setTargetReps(e.target.value)}
+                placeholder="Opt."
                 className="w-full px-3 py-2 text-sm"
                 style={{
                   backgroundColor: 'var(--skin-bg)',
@@ -222,6 +294,8 @@ export function PeriodSheetModal({
                 name: name.trim() || (type === 'rest' ? 'Rest' : type === 'prepare' ? 'Prepare' : 'Work'),
                 type,
                 totalSeconds,
+                targetReps: targetReps ? Number(targetReps) : undefined,
+                exerciseSlug,
               })
             }
             className="cursor-pointer px-4 py-2 text-xs font-bold uppercase"

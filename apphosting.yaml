@@ -35,3 +35,7 @@ env:
   - variable: NEXT_PUBLIC_SITE_URL
     value: https://www.hiitclock.com
     availability: [BUILD, RUNTIME]
+  # Set with `firebase apphosting:secrets:set GEMINI_API_KEY` before enabling AI routes in prod:
+  # - variable: GEMINI_API_KEY
+  #   secret: GEMINI_API_KEY
+  #   availability: [RUNTIME]

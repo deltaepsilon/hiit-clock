@@ -19,6 +19,8 @@ export interface Period {
   totalSeconds: number;
   type: PeriodType;
   file?: StoredFile | null;
+  exerciseSlug?: string;
+  targetReps?: number;
 }
 
 export interface Timer {
@@ -31,6 +33,10 @@ export interface Timer {
   file?: StoredFile | null;
   isSearchable?: boolean;
   lastAccessed?: number;
+  gymId?: string;
+  equipmentRequired?: string[];
+  bodyRegions?: string[];
+  primaryMuscles?: string[];
 }
 
 export interface CyclePeriod extends Period {

@@ -649,17 +649,23 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
             )}
           </button>
 
-          <div className="flex items-baseline justify-between">
-            <span
-              className="text-2xl font-black uppercase"
-              style={{ fontFamily: 'var(--skin-font-display)' }}
-            >
-              {snapshot.isComplete ? 'DONE' : activePeriod?.type.toUpperCase() || 'READY'}
-            </span>
-            <span className="truncate text-[11px] text-[#9a9a94]">
-              {activePeriod?.name}
-              {upcoming[0] ? ` · next ${upcoming[0].name} ${formatTimeMMSS(upcoming[0].totalSeconds)}` : ''}
-            </span>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span
+                className="text-3xl leading-tight font-black text-[#efefe9] uppercase sm:text-5xl"
+                style={{ fontFamily: 'var(--skin-font-display)' }}
+              >
+                {snapshot.isComplete ? 'DONE' : activePeriod?.name || 'READY'}
+              </span>
+              <span className="shrink-0 rounded bg-[#2a2a28] px-2 py-0.5 text-[10px] text-[#ff4f00] uppercase">
+                {activePeriod?.type || 'ready'}
+              </span>
+            </div>
+            {upcoming[0] && (
+              <span className="truncate text-[11px] text-[#9a9a94]">
+                next: {upcoming[0].name} ({formatTimeMMSS(upcoming[0].totalSeconds)})
+              </span>
+            )}
           </div>
 
           <div className="h-1 overflow-hidden rounded bg-[#2e2e2c]">
