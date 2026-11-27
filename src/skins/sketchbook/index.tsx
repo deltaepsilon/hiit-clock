@@ -23,10 +23,12 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
+import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
 import { READOUT_MODES, SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
-import { SKINS } from '../types';
+import { useSkin } from '../skin-provider';
 import type {
   BrowseViewProps,
   BuilderViewProps,
@@ -88,17 +90,18 @@ function StopwatchMascot() {
 }
 
 function SketchbookLanding({ categories, isSignedIn }: LandingViewProps) {
+  const { skin, setSkin, openSkinPicker } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#eeefe9] text-[#151515]">
       <div className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-5">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between gap-2">
           <Link href={isSignedIn ? '/dashboard' : '/login'} className={`${inkBtn} inline-flex items-center gap-2 px-3.5 py-2 text-xs`}>
             <User className="h-4 w-4" />
             <span>{isSignedIn ? 'Dashboard' : 'Login'}</span>
           </Link>
-          <Link href="/settings" className={`${inkBtn} px-3.5 py-2 text-xs`}>
-            Skins &amp; Settings
-          </Link>
+          <SkinBannerButton label="Skin" />
         </header>
 
         <div className={winBox}>
@@ -122,6 +125,20 @@ function SketchbookLanding({ categories, isSignedIn }: LandingViewProps) {
             <div className="pointer-events-none absolute bottom-2 right-2 hidden sm:block">
               <StopwatchMascot />
             </div>
+          </div>
+        </div>
+
+        <div className={winBox}>
+          <WindowBar title="appearance.theme" bg="#9b5cff" right="4 skins" />
+          <div className="p-3">
+            <SkinPickerGallery
+              selectedSkin={skin}
+              onSelectSkin={next => {
+                setSkin(next);
+                void syncSkinToProfile(next);
+              }}
+              onOpenFullScreen={openSkinPicker}
+            />
           </div>
         </div>
 
@@ -299,6 +316,9 @@ function SketchbookLogin(props: LoginViewProps) {
 }
 
 function SketchbookDashboard(props: DashboardViewProps) {
+  const { skin, setSkin, openSkinPicker } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#eeefe9] text-[#151515]">
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 pb-24 pt-4">
@@ -311,6 +331,21 @@ function SketchbookDashboard(props: DashboardViewProps) {
             <User className="h-4 w-4" />
           </Link>
         </header>
+
+        <div className={winBox}>
+          <WindowBar title="appearance.theme" bg="#9b5cff" right="tap to switch" />
+          <div className="p-3">
+            <SkinPickerGallery
+              compact
+              selectedSkin={skin}
+              onSelectSkin={next => {
+                setSkin(next);
+                void syncSkinToProfile(next);
+              }}
+              onOpenFullScreen={openSkinPicker}
+            />
+          </div>
+        </div>
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
@@ -827,6 +862,7 @@ function SketchbookBuilder(props: BuilderViewProps) {
 }
 
 function SketchbookSettings(props: SettingsViewProps) {
+  const { openSkinPicker } = useSkin();
   return (
     <div className="min-h-screen bg-[#eeefe9] text-[#151515]">
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-4">
@@ -932,28 +968,12 @@ function SketchbookSettings(props: SettingsViewProps) {
 
         <div className={winBox}>
           <WindowBar title="appearance.theme" bg="#9b5cff" />
-          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
-            {SKINS.map(s => {
-              const active = s.id === props.skin;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => props.onSelectSkin(s.id)}
-                  className={`${inkBtn} flex h-18 flex-col items-center justify-center gap-1.5 text-xs ${
-                    active ? '!bg-[#f7a501] shadow-[3px_3px_0_#151515]' : 'shadow-none'
-                  }`}
-                >
-                  <span
-                    className="h-5 w-7 rounded border-[1.5px] border-[#151515]"
-                    style={{ backgroundColor: s.swatchBg }}
-                  />
-                  <span>{s.label}</span>
-                </button>
-              );
-            })}
+          <div className="p-3">
+            <SkinPickerGallery
+              selectedSkin={props.skin}
+              onSelectSkin={props.onSelectSkin}
+              onOpenFullScreen={openSkinPicker}
+            />
           </div>
         </div>
       </div>

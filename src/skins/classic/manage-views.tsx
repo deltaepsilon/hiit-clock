@@ -13,10 +13,11 @@ import {
   Upload,
   User,
 } from 'lucide-react';
+import { SkinPickerGallery } from '@/components/skin-picker';
 import { formatTimeMMSS } from '@/core/timer-math';
 import { SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
-import { SKINS } from '../types';
+import { useSkin } from '../skin-provider';
 import type { BuilderViewProps, SettingsViewProps } from '../contracts';
 
 export function ClassicBuilder(props: BuilderViewProps) {
@@ -24,22 +25,23 @@ export function ClassicBuilder(props: BuilderViewProps) {
 
   return (
     <div className="min-h-screen bg-[#3d3b3c] text-white">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href={props.backHref} aria-label="Back" className="p-2 text-white">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1
-          className="text-2xl font-bold tracking-wide uppercase"
-          style={{ fontFamily: 'var(--skin-font-display)' }}
-        >
-          {props.mode === 'edit' ? `Edit ${props.name || 'Timer'}` : 'Create Timer'}
-        </h1>
-        <Link href="/settings" aria-label="Settings" className="p-2 text-white">
-          <User className="h-5 w-5" />
-        </Link>
-      </header>
+      <div className="mx-auto max-w-xl">
+        <header className="flex items-center justify-between px-4 py-3">
+          <Link href={props.backHref} aria-label="Back" className="p-2 text-white">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1
+            className="text-2xl font-bold tracking-wide uppercase"
+            style={{ fontFamily: 'var(--skin-font-display)' }}
+          >
+            {props.mode === 'edit' ? `Edit ${props.name || 'Timer'}` : 'Create Timer'}
+          </h1>
+          <Link href="/settings" aria-label="Settings" className="p-2 text-white">
+            <User className="h-5 w-5" />
+          </Link>
+        </header>
 
-      <main className="mx-auto max-w-[500px] space-y-5 px-4 pb-28 pt-2">
+        <main className="space-y-5 px-4 pb-28 pt-2">
         <div className="space-y-3">
           <input
             type="text"
@@ -248,6 +250,7 @@ export function ClassicBuilder(props: BuilderViewProps) {
           </div>
         )}
       </main>
+      </div>
 
       <PeriodSheetModal
         period={props.editingPeriod}
@@ -262,22 +265,25 @@ export function ClassicBuilder(props: BuilderViewProps) {
 }
 
 export function ClassicSettings(props: SettingsViewProps) {
+  const { openSkinPicker } = useSkin();
+
   return (
     <div className="min-h-screen bg-[#3d3b3c] text-white">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href="/dashboard" aria-label="Back" className="p-2 text-white">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1
-          className="text-2xl font-bold tracking-wide uppercase"
-          style={{ fontFamily: 'var(--skin-font-display)' }}
-        >
-          Settings
-        </h1>
-        <span className="w-9" />
-      </header>
+      <div className="mx-auto max-w-xl">
+        <header className="flex items-center justify-between px-4 py-3">
+          <Link href="/dashboard" aria-label="Back" className="p-2 text-white">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1
+            className="text-2xl font-bold tracking-wide uppercase"
+            style={{ fontFamily: 'var(--skin-font-display)' }}
+          >
+            Settings
+          </h1>
+          <span className="w-9" />
+        </header>
 
-      <main className="mx-auto max-w-[500px] space-y-6 px-5 pb-16 pt-4">
+        <main className="space-y-6 px-5 pb-16 pt-4">
         <section className="space-y-3">
           {props.isGuest ? (
             <div className="space-y-2.5 rounded bg-[#2a3c4f] p-4">
@@ -386,33 +392,14 @@ export function ClassicSettings(props: SettingsViewProps) {
           >
             Appearance / Skin
           </h2>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {SKINS.map(s => {
-              const active = s.id === props.skin;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => props.onSelectSkin(s.id)}
-                  className={`flex cursor-pointer flex-col items-center gap-2 rounded p-3 text-xs font-semibold ${
-                    active
-                      ? 'bg-[#df2935] text-white ring-2 ring-white'
-                      : 'bg-[#2a3c4f] text-white/90 hover:bg-[#011627]'
-                  }`}
-                >
-                  <span
-                    className="h-5 w-8 rounded-xs"
-                    style={{ backgroundColor: s.swatchBg, border: `2px solid ${s.swatchAccent}` }}
-                  />
-                  <span>{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SkinPickerGallery
+            selectedSkin={props.skin}
+            onSelectSkin={props.onSelectSkin}
+            onOpenFullScreen={openSkinPicker}
+          />
         </section>
       </main>
+      </div>
     </div>
   );
 }

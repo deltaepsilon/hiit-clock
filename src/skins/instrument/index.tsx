@@ -23,10 +23,12 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
+import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
 import { READOUT_MODES, SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
-import { SKINS } from '../types';
+import { useSkin } from '../skin-provider';
 import type {
   BrowseViewProps,
   BuilderViewProps,
@@ -58,6 +60,9 @@ function SpeakerGrille() {
 }
 
 function InstrumentLanding({ categories, isSignedIn }: LandingViewProps) {
+  const { skin, setSkin, openSkinPicker } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#d7d7d3] font-mono text-[#2a2a28]">
       <div className="mx-auto flex max-w-xl flex-col gap-5 px-5 py-5">
@@ -70,7 +75,7 @@ function InstrumentLanding({ categories, isSignedIn }: LandingViewProps) {
           </span>
         </div>
 
-        <div className="flex gap-2.5">
+        <div className="flex items-center justify-between gap-2.5">
           <Link
             href={isSignedIn ? '/dashboard' : '/login'}
             className={`${keycap} flex h-11 flex-1 items-center justify-center gap-2 text-xs font-semibold`}
@@ -78,12 +83,7 @@ function InstrumentLanding({ categories, isSignedIn }: LandingViewProps) {
             <User className="h-4 w-4" />
             <span>{isSignedIn ? 'dashboard' : 'login'}</span>
           </Link>
-          <Link
-            href="/settings"
-            className={`${keycap} flex h-11 flex-1 items-center justify-center text-xs font-semibold`}
-          >
-            skins / sys
-          </Link>
+          <SkinBannerButton label="skin" />
         </div>
 
         <div className={`${screen} space-y-4 p-6 text-center`}>
@@ -109,6 +109,21 @@ function InstrumentLanding({ categories, isSignedIn }: LandingViewProps) {
           <Plus className="h-4 w-4" />
           <span>create new timer</span>
         </Link>
+
+        <div className="space-y-2">
+          <div className="flex justify-between text-[10px] tracking-wider text-[#4a4a47] uppercase">
+            <span>chassis / skin</span>
+            <span>4 visual themes</span>
+          </div>
+          <SkinPickerGallery
+            selectedSkin={skin}
+            onSelectSkin={next => {
+              setSkin(next);
+              void syncSkinToProfile(next);
+            }}
+            onOpenFullScreen={openSkinPicker}
+          />
+        </div>
 
         <div className="space-y-2">
           <div className="flex justify-between text-[10px] tracking-wider text-[#4a4a47] uppercase">
@@ -301,6 +316,9 @@ function InstrumentLogin(props: LoginViewProps) {
 }
 
 function InstrumentDashboard(props: DashboardViewProps) {
+  const { skin, setSkin } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#d7d7d3] font-mono text-[#2a2a28]">
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-5 pb-24 pt-5">
@@ -320,6 +338,21 @@ function InstrumentDashboard(props: DashboardViewProps) {
           <Link href="/settings" aria-label="Settings" className={`${keycap} flex h-11 w-12 items-center justify-center`}>
             <User className="h-4 w-4" />
           </Link>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[10px] text-[#4a4a47] uppercase">
+            <span>chassis / skin</span>
+            <SkinBannerButton label="full-screen" />
+          </div>
+          <SkinPickerGallery
+            compact
+            selectedSkin={skin}
+            onSelectSkin={next => {
+              setSkin(next);
+              void syncSkinToProfile(next);
+            }}
+          />
         </div>
 
         <div className="relative">
@@ -896,6 +929,7 @@ function InstrumentBuilder(props: BuilderViewProps) {
 }
 
 function InstrumentSettings(props: SettingsViewProps) {
+  const { openSkinPicker } = useSkin();
   return (
     <div className="min-h-screen bg-[#d7d7d3] font-mono text-[#2a2a28]">
       <div className="mx-auto flex max-w-xl flex-col gap-4 px-5 py-5">
@@ -1012,30 +1046,11 @@ function InstrumentSettings(props: SettingsViewProps) {
             <span>appearance / skin</span>
             <span>saved to account</span>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            {SKINS.map(s => {
-              const active = s.id === props.skin;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => props.onSelectSkin(s.id)}
-                  className={`${keycap} flex h-14 items-center gap-2.5 px-3 text-xs ${
-                    active ? 'font-semibold' : ''
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      active ? 'bg-[#ff4f00] shadow-[0_0_6px_#ff4f00]' : 'bg-[#a9a9a4]'
-                    }`}
-                  />
-                  <span>{s.label.toLowerCase()}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SkinPickerGallery
+            selectedSkin={props.skin}
+            onSelectSkin={props.onSelectSkin}
+            onOpenFullScreen={openSkinPicker}
+          />
         </div>
 
         <div className="pt-4">

@@ -74,6 +74,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-skin={DEFAULT_SKIN} className={fontClasses} suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/images/icons/skin-classic-192.png" />
+        <meta name="theme-color" content="#3d3b3c" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="HIIT Clock" />
         <script dangerouslySetInnerHTML={{ __html: skinBootstrapScript }} />
       </head>
       <body>

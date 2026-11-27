@@ -22,6 +22,9 @@ import {
   formatTimeMMSS,
   getCycleColorVar,
 } from '@/core/timer-math';
+import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
+import { useAuth } from '@/core/auth-provider';
+import { useSkin } from '../skin-provider';
 import type {
   DashboardViewProps,
   DetailViewProps,
@@ -36,24 +39,48 @@ export function ClassicDashboard({
   isGuest,
   loading,
 }: DashboardViewProps) {
+  const { skin, setSkin, openSkinPicker } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#3d3b3c] text-white">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href="/" aria-label="Home" className="p-2 text-white hover:opacity-80">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1
-          className="text-2xl font-bold tracking-wide uppercase"
-          style={{ fontFamily: 'var(--skin-font-display)' }}
-        >
-          Dashboard
-        </h1>
-        <Link href="/settings" aria-label="Settings" className="p-2 text-white hover:opacity-80">
-          <User className="h-5 w-5" />
-        </Link>
-      </header>
+      <div className="mx-auto max-w-xl">
+        <header className="flex items-center justify-between px-4 py-3">
+          <Link href="/" aria-label="Home" className="p-2 text-white hover:opacity-80">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1
+            className="text-2xl font-bold tracking-wide uppercase"
+            style={{ fontFamily: 'var(--skin-font-display)' }}
+          >
+            Dashboard
+          </h1>
+          <Link href="/settings" aria-label="Settings" className="p-2 text-white hover:opacity-80">
+            <User className="h-5 w-5" />
+          </Link>
+        </header>
 
-      <main className="mx-auto min-h-[calc(100vh-56px)] max-w-[500px] bg-white px-4 pb-24 pt-4 text-[#011627]">
+        <section className="px-4 pb-4">
+          <div className="mb-2 flex items-center justify-between">
+            <span
+              className="text-sm font-bold tracking-wide uppercase"
+              style={{ fontFamily: 'var(--skin-font-display)' }}
+            >
+              Skin
+            </span>
+            <SkinBannerButton label="Full-Screen Picker" />
+          </div>
+          <SkinPickerGallery
+            compact
+            selectedSkin={skin}
+            onSelectSkin={next => {
+              setSkin(next);
+              void syncSkinToProfile(next);
+            }}
+          />
+        </section>
+
+        <main className="min-h-[calc(100vh-56px)] bg-white px-4 pb-24 pt-4 text-[#011627]">
         <div className="relative mb-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3d3b3c]" />
           <input
@@ -129,6 +156,7 @@ export function ClassicDashboard({
           </ul>
         </section>
       </main>
+      </div>
 
       <Link
         href="/timer/create"
@@ -153,22 +181,23 @@ export function ClassicDetail({
 }: DetailViewProps) {
   return (
     <div className="min-h-screen bg-[#3d3b3c] text-white">
-      <header className="flex items-center justify-between px-4 py-3">
-        <Link href="/dashboard" aria-label="Back" className="p-2 text-white">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1
-          className="truncate px-2 text-2xl font-bold tracking-wide uppercase"
-          style={{ fontFamily: 'var(--skin-font-display)' }}
-        >
-          {timer.name}
-        </h1>
-        <Link href="/settings" aria-label="Settings" className="p-2 text-white/80">
-          <Headphones className="h-5 w-5" />
-        </Link>
-      </header>
+      <div className="mx-auto max-w-xl">
+        <header className="flex items-center justify-between px-4 py-3">
+          <Link href="/dashboard" aria-label="Back" className="p-2 text-white">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1
+            className="truncate px-2 text-2xl font-bold tracking-wide uppercase"
+            style={{ fontFamily: 'var(--skin-font-display)' }}
+          >
+            {timer.name}
+          </h1>
+          <Link href="/settings" aria-label="Settings" className="p-2 text-white/80">
+            <Headphones className="h-5 w-5" />
+          </Link>
+        </header>
 
-      <main className="mx-auto max-w-[500px] pb-24">
+        <main className="pb-24">
         <div className="grid grid-cols-2 bg-black/20 px-4 py-3 text-center text-sm">
           <div>
             <span className="font-mono font-semibold">{formatTimeMMSS(totalSeconds)}</span>{' '}
@@ -253,6 +282,7 @@ export function ClassicDetail({
           })}
         </div>
       </main>
+      </div>
 
       <Link
         href={editOrCloneHref}
@@ -278,9 +308,10 @@ export function ClassicPlayer({
 
   return (
     <div
-      className="flex h-dvh w-screen flex-col overflow-hidden bg-[#3d3b3c] text-white select-none landscape:flex-row-reverse"
+      className="flex h-dvh w-screen justify-center overflow-hidden bg-[#3d3b3c] text-white select-none"
       style={isFlashing ? { backgroundColor: '#ffffff', color: '#011627' } : undefined}
     >
+      <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden landscape:flex-row-reverse">
       {/* Main Area */}
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Top bar (hidden in tight mobile landscape) */}
@@ -503,6 +534,7 @@ export function ClassicPlayer({
         >
           <SkipForward className="h-6 w-6 fill-current" />
         </button>
+      </div>
       </div>
     </div>
   );

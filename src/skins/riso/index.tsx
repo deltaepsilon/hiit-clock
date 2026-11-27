@@ -23,10 +23,12 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
+import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
 import { READOUT_MODES, SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
-import { SKINS } from '../types';
+import { useSkin } from '../skin-provider';
 import type {
   BrowseViewProps,
   BuilderViewProps,
@@ -41,6 +43,9 @@ import type {
 } from '../contracts';
 
 function RisoLanding({ categories, isSignedIn }: LandingViewProps) {
+  const { skin, setSkin, openSkinPicker } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto max-w-xl border-x-[3px] border-[#1b1b3a]">
@@ -52,10 +57,8 @@ function RisoLanding({ categories, isSignedIn }: LandingViewProps) {
             <User className="h-4 w-4" />
             <span>{isSignedIn ? 'Dashboard' : 'Login'}</span>
           </Link>
-          <div className="flex flex-1 items-center justify-end px-4">
-            <Link href="/settings" className="text-xs font-black tracking-wider uppercase underline">
-              Skins / Settings
-            </Link>
+          <div className="flex flex-1 items-center justify-end px-3">
+            <SkinBannerButton label="Skin" />
           </div>
         </header>
 
@@ -83,6 +86,23 @@ function RisoLanding({ categories, isSignedIn }: LandingViewProps) {
             </Link>
           </div>
         </section>
+
+        <div className="flex items-baseline justify-between bg-[#1b1b3a] px-4 py-2 text-[#f3eee2]">
+          <span className="text-xl uppercase" style={{ fontFamily: 'var(--skin-font-display)' }}>
+            CHOOSE YOUR SKIN
+          </span>
+          <span className="text-[11px] font-bold tracking-wider uppercase">4 visual themes</span>
+        </div>
+        <div className="border-b-[3px] border-[#1b1b3a] p-4">
+          <SkinPickerGallery
+            selectedSkin={skin}
+            onSelectSkin={next => {
+              setSkin(next);
+              void syncSkinToProfile(next);
+            }}
+            onOpenFullScreen={openSkinPicker}
+          />
+        </div>
 
         <div className="flex items-baseline justify-between bg-[#1b1b3a] px-4 py-2 text-[#f3eee2]">
           <span className="text-xl uppercase" style={{ fontFamily: 'var(--skin-font-display)' }}>
@@ -261,6 +281,9 @@ function RisoLogin(props: LoginViewProps) {
 }
 
 function RisoDashboard(props: DashboardViewProps) {
+  const { skin, setSkin, openSkinPicker } = useSkin();
+  const { syncSkinToProfile } = useAuth();
+
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto min-h-screen max-w-xl border-x-[3px] border-[#1b1b3a] pb-24">
@@ -278,6 +301,18 @@ function RisoDashboard(props: DashboardViewProps) {
             <User className="h-5 w-5" />
           </Link>
         </header>
+
+        <div className="border-b-[3px] border-[#1b1b3a] p-3">
+          <SkinPickerGallery
+            compact
+            selectedSkin={skin}
+            onSelectSkin={next => {
+              setSkin(next);
+              void syncSkinToProfile(next);
+            }}
+            onOpenFullScreen={openSkinPicker}
+          />
+        </div>
 
         <div className="relative border-b-[3px] border-[#1b1b3a]">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" />
@@ -803,6 +838,7 @@ function RisoBuilder(props: BuilderViewProps) {
 }
 
 function RisoSettings(props: SettingsViewProps) {
+  const { openSkinPicker } = useSkin();
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto min-h-screen max-w-xl border-x-[3px] border-[#1b1b3a]">
@@ -924,27 +960,12 @@ function RisoSettings(props: SettingsViewProps) {
           </span>
           <span className="text-[11px] font-bold tracking-wider uppercase">Skin</span>
         </div>
-        <div className="grid grid-cols-2">
-          {SKINS.map((s, idx) => {
-            const active = s.id === props.skin;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => props.onSelectSkin(s.id)}
-                className={`flex cursor-pointer items-center gap-3 border-b-[1.5px] border-[#1b1b3a] px-4 py-3.5 text-base font-black uppercase ${
-                  idx % 2 === 0 ? 'border-r-[1.5px]' : ''
-                } ${active ? 'bg-[#ff48b0]' : ''}`}
-              >
-                <span
-                  className={`h-5 w-5 border-[3px] border-[#1b1b3a] ${active ? 'bg-[#1b1b3a]' : ''}`}
-                />
-                <span>{s.label}</span>
-              </button>
-            );
-          })}
+        <div className="p-4">
+          <SkinPickerGallery
+            selectedSkin={props.skin}
+            onSelectSkin={props.onSelectSkin}
+            onOpenFullScreen={openSkinPicker}
+          />
         </div>
       </div>
     </div>
