@@ -620,11 +620,17 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
             onClick={engine.cycleReadoutMode}
             className="flex cursor-pointer flex-col items-center py-3 text-center"
           >
-            {readoutMode === 'IMAGE' && activeImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-32 rounded object-contain" />
+            {readoutMode === 'IMAGE' ? (
+              activeImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-32 rounded object-contain" />
+              ) : (
+                <p className="py-6 text-xs text-[#9a9a94]">no image attached</p>
+              )
             ) : readoutMode === 'DESCRIPTION' ? (
-              <p className="max-w-md text-xs text-[#efefe9]">{timer.description}</p>
+              <p className="max-w-md py-4 text-xs text-[#efefe9]">
+                {timer.description?.trim() || 'no notes for this timer'}
+              </p>
             ) : (
               <span
                 className="text-7xl leading-none font-black tracking-tight text-[#ff4f00] sm:text-8xl"

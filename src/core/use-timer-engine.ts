@@ -261,12 +261,9 @@ export function useTimerEngine({
     });
   }, [isModeAvailable]);
 
-  const setReadoutMode = useCallback(
-    (mode: ReadoutMode) => {
-      if (isModeAvailable(mode)) setReadoutModeState(mode);
-    },
-    [isModeAvailable]
-  );
+  const setReadoutMode = useCallback((mode: ReadoutMode) => {
+    setReadoutModeState(mode);
+  }, []);
 
   // Keyboard shortcuts (Space = play/pause, Left/Right = prev/next, R = reset, M = mode)
   useEffect(() => {

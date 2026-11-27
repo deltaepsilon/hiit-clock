@@ -563,11 +563,17 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
               {snapshot.isComplete ? 'DONE!' : activePeriod?.type.toUpperCase() || 'READY'}
             </span>
 
-            {readoutMode === 'IMAGE' && activeImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-36 rounded object-contain" />
+            {readoutMode === 'IMAGE' ? (
+              activeImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-36 rounded object-contain" />
+              ) : (
+                <p className="py-6 text-sm font-bold text-[#666]">No image for this period.</p>
+              )
             ) : readoutMode === 'DESCRIPTION' ? (
-              <p className="py-4 text-sm leading-relaxed">{timer.description}</p>
+              <p className="py-4 text-sm leading-relaxed">
+                {timer.description?.trim() || 'No notes for this timer.'}
+              </p>
             ) : (
               <>
                 <span className="text-7xl leading-none font-extrabold tracking-tight sm:text-8xl">

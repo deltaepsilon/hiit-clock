@@ -537,9 +537,18 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
             />
           ))}
         </div>
-        <div className="flex justify-between px-3 pt-1 text-[10px] font-bold tracking-wider">
+        <div className="flex gap-0.5 px-3 pt-0.5" aria-hidden="true">
+          {cycles.map(c => (
+            <div
+              key={c.index}
+              className="flex flex-1 justify-center text-[10px] leading-none font-black"
+            >
+              {c.index === snapshot.cycleIndex ? '▲' : ''}
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-between px-3 text-[9px] font-bold tracking-wider opacity-70">
           <span>START</span>
-          <span>▲ YOU ARE HERE</span>
           <span>FINISH</span>
         </div>
 
@@ -549,11 +558,17 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
           onClick={engine.cycleReadoutMode}
           className="relative flex flex-1 cursor-pointer items-center justify-center overflow-hidden px-3"
         >
-          {readoutMode === 'IMAGE' && activeImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-52 object-contain" />
+          {readoutMode === 'IMAGE' ? (
+            activeImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-52 object-contain" />
+            ) : (
+              <p className="text-sm font-black uppercase opacity-60">No image for this period</p>
+            )
           ) : readoutMode === 'DESCRIPTION' ? (
-            <p className="max-w-md text-sm font-bold">{timer.description}</p>
+            <p className="max-w-md text-sm font-bold">
+              {timer.description?.trim() || 'No notes for this timer.'}
+            </p>
           ) : (
             <div className="relative flex items-center justify-center">
               <span
