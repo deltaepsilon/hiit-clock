@@ -7,6 +7,7 @@ import {
   ArrowUp,
   CheckSquare,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Edit,
   Headphones,
@@ -512,10 +513,17 @@ function InstrumentDetail(props: DetailViewProps) {
   );
 }
 
-function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerViewProps) {
+function InstrumentPlayer({
+  timer,
+  engine,
+  backHref,
+  onShare,
+  shareNotice,
+  onOpenLog,
+  howToContent,
+}: PlayerViewProps) {
   const { cycles, snapshot, upcoming, playState, readoutMode, isFlashing } = engine;
   const activePeriod = snapshot.period;
-  const activeImage = activePeriod?.file?.downloadURL || timer.file?.downloadURL;
 
   return (
     <div
@@ -615,23 +623,14 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={engine.cycleReadoutMode}
-            className="flex cursor-pointer flex-col items-center py-3 text-center"
-          >
-            {readoutMode === 'IMAGE' ? (
-              activeImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-32 rounded object-contain" />
-              ) : (
-                <p className="py-6 text-xs text-[#9a9a94]">no image attached</p>
-              )
-            ) : readoutMode === 'DESCRIPTION' ? (
-              <p className="max-w-md py-4 text-xs text-[#efefe9]">
-                {timer.description?.trim() || 'no notes for this timer'}
-              </p>
-            ) : (
+          {readoutMode === 'HOWTO' ? (
+            <div className="flex max-h-56 justify-center overflow-y-auto py-1">{howToContent}</div>
+          ) : (
+            <button
+              type="button"
+              onClick={engine.cycleReadoutMode}
+              className="flex cursor-pointer flex-col items-center py-3 text-center"
+            >
               <span
                 className="text-7xl leading-none font-black tracking-tight text-[#ff4f00] sm:text-8xl"
                 style={{ fontFamily: 'var(--skin-font-display)' }}
@@ -644,8 +643,8 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
                       ? formatTimeMMSS(snapshot.secondsElapsed)
                       : formatTimeMMSS(snapshot.periodSecondsRemaining)}
               </span>
-            )}
-          </button>
+            </button>
+          )}
 
           <div className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2">
@@ -679,13 +678,21 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
                 key={m}
                 type="button"
                 onClick={() => engine.setReadoutMode(m)}
-                className={`cursor-pointer rounded-[2px] py-0.5 uppercase ${
+                className={`cursor-pointer rounded-[2px] py-1 uppercase ${
                   readoutMode === m ? 'bg-[#efefe9] font-semibold text-[#121212]' : 'text-[#8a8a84]'
                 }`}
               >
-                {m.slice(0, 3)}
+                {m === 'COUNTDOWN' ? 'CNT' : m === 'HOWTO' ? 'HOW TO' : m.slice(0, 3)}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={onOpenLog}
+              className="flex cursor-pointer items-center justify-center gap-1 rounded-[2px] bg-[#2a2a28] py-1 font-semibold text-[#efefe9] uppercase hover:bg-[#3a3a37]"
+            >
+              <ClipboardCheck className="h-3 w-3 shrink-0" />
+              <span>LOG</span>
+            </button>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { Period, Timer, TimerCycle, UserSettings } from '@/core/types';
 import type { TimerEngine } from '@/core/use-timer-engine';
 import type { CategoryMeta } from '@/data/presets';
@@ -54,6 +54,8 @@ export interface PlayerViewProps {
   backHref: string;
   onShare: () => void;
   shareNotice: string | null;
+  onOpenLog: () => void;
+  howToContent: ReactNode;
 }
 
 export interface BuilderViewProps {

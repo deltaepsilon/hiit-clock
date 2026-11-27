@@ -75,15 +75,14 @@ export interface PlaybackSnapshot {
 
 export type PlayState = 'stopped' | 'playing' | 'paused';
 
-export type ReadoutMode = 'COUNTDOWN' | 'PERIOD' | 'CYCLE' | 'TIME' | 'DESCRIPTION' | 'IMAGE';
+export type ReadoutMode = 'COUNTDOWN' | 'PERIOD' | 'CYCLE' | 'TIME' | 'HOWTO';
 
 export const READOUT_MODES: readonly ReadoutMode[] = [
   'COUNTDOWN',
   'PERIOD',
   'CYCLE',
   'TIME',
-  'DESCRIPTION',
-  'IMAGE',
+  'HOWTO',
 ] as const;
 
 export const SHARED_USER = 'shared-user';

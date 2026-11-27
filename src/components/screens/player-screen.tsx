@@ -1,15 +1,14 @@
 'use client';
 
-import { BookOpen, ClipboardCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExerciseGuideCard } from '@/components/exercise-guide-card';
+import { PlayerHowToPanel } from '@/components/player-how-to-panel';
 import { SessionLogger } from '@/components/session-logger';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
 import { useSettings } from '@/core/settings-provider';
 import { fetchTimerById } from '@/core/timers-store';
 import { SHARED_USER, type Timer } from '@/core/types';
 import { useTimerEngine } from '@/core/use-timer-engine';
-import { getExerciseBySlug, lookupCachedExercise } from '@/data/exercises';
+import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import { trackEvent } from '@/lib/analytics';
 import { useActiveSkin } from '@/skins/registry';
 
@@ -27,7 +26,9 @@ export function PlayerScreen({
   const [timer, setTimer] = useState<Timer | null>(initialTimer);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [logSession, setLogSession] = useState<WorkoutSession | null>(null);
-  const [showGuide, setShowGuide] = useState(false);
+  const [aiGuides, setAiGuides] = useState<Record<string, ExerciseGuide>>({});
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialTimer) {
@@ -56,11 +57,48 @@ export function PlayerScreen({
 
   const engine = useTimerEngine({ timer, settings, onStart, onComplete });
 
+  const activePeriod = engine.snapshot.period;
+  const activeKey = (activePeriod?.name || timer?.name || '').trim().toLowerCase();
+
   const activeGuide = useMemo(() => {
-    const p = engine.snapshot.period;
-    if (!p || p.type !== 'work') return null;
-    return getExerciseBySlug(p.exerciseSlug) ?? lookupCachedExercise(p.name);
-  }, [engine.snapshot.period]);
+    if (!activePeriod) return null;
+    if (aiGuides[activeKey]) return aiGuides[activeKey];
+    if (activePeriod.type !== 'work') return null;
+    return getExerciseBySlug(activePeriod.exerciseSlug) ?? lookupCachedExercise(activePeriod.name);
+  }, [activePeriod, activeKey, aiGuides]);
+
+  const handleGenerateAiHowTo = useCallback(async () => {
+    const targetName = (activePeriod?.name || timer?.name || '').trim();
+    if (!targetName || aiLoading) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/ai/classify-exercise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: targetName }),
+      });
+      const data = (await res.json()) as {
+        isExercise?: boolean;
+        exercise?: ExerciseGuide;
+        error?: string;
+        note?: string;
+      };
+      if (!res.ok) {
+        setAiError(data.error || 'Could not generate AI how-to.');
+        return;
+      }
+      if (data.isExercise && data.exercise) {
+        setAiGuides(prev => ({ ...prev, [activeKey]: data.exercise! }));
+      } else {
+        setAiError(data.note || `"${targetName}" doesn't look like a specific exercise movement.`);
+      }
+    } catch {
+      setAiError('Network error while generating AI how-to.');
+    } finally {
+      setAiLoading(false);
+    }
+  }, [activePeriod?.name, timer?.name, activeKey, aiLoading]);
 
   const handleShare = useCallback(async () => {
     if (!timer) return;
@@ -79,6 +117,11 @@ export function PlayerScreen({
     }
   }, [timer]);
 
+  const handleOpenLog = useCallback(() => {
+    if (!timer) return;
+    setLogSession(createSessionFromTimer(timer, engine.snapshot.secondsElapsed));
+  }, [timer, engine.snapshot.secondsElapsed]);
+
   if (!timer) {
     return (
       <main className="flex min-h-screen items-center justify-center p-6 text-sm">
@@ -86,6 +129,17 @@ export function PlayerScreen({
       </main>
     );
   }
+
+  const howToContent = (
+    <PlayerHowToPanel
+      timer={timer}
+      activePeriod={activePeriod}
+      guide={activeGuide}
+      aiLoading={aiLoading}
+      aiError={aiError}
+      onGenerateAi={handleGenerateAiHowTo}
+    />
+  );
 
   const Player = skin.Player;
   return (
@@ -96,60 +150,9 @@ export function PlayerScreen({
         backHref={`/t/${timer.uid}/${timer.id}`}
         onShare={handleShare}
         shareNotice={shareNotice}
+        onOpenLog={handleOpenLog}
+        howToContent={howToContent}
       />
-
-      {/* Compact floating quick actions: Movement Guide + Log Workout */}
-      <div className="fixed bottom-24 right-3 z-30 flex flex-col gap-2">
-        {activeGuide && (
-          <button
-            type="button"
-            onClick={() => setShowGuide(v => !v)}
-            className="inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold uppercase shadow"
-            style={{
-              backgroundColor: 'var(--skin-surface)',
-              color: 'var(--skin-ink)',
-              border: '1.5px solid var(--skin-border)',
-              borderRadius: 'var(--skin-radius)',
-            }}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>Form</span>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() =>
-            setLogSession(createSessionFromTimer(timer, engine.snapshot.secondsElapsed))
-          }
-          className="inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold uppercase shadow"
-          style={{
-            backgroundColor: 'var(--skin-surface)',
-            color: 'var(--skin-ink)',
-            border: '1.5px solid var(--skin-border)',
-            borderRadius: 'var(--skin-radius)',
-          }}
-        >
-          <ClipboardCheck className="h-3.5 w-3.5" />
-          <span>Log</span>
-        </button>
-      </div>
-
-      {/* Movement Guide overlay */}
-      {showGuide && activeGuide && (
-        <div className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-md">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowGuide(false)}
-              aria-label="Close guide"
-              className="absolute right-2 top-2 z-10 cursor-pointer p-1"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <ExerciseGuideCard exercise={activeGuide} />
-          </div>
-        </div>
-      )}
 
       {/* Post-workout / On-demand Session Logger modal */}
       {logSession && (

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Edit,
   Headphones,
@@ -24,6 +25,7 @@ import {
   formatTimeMMSS,
   getCycleColorVar,
 } from '@/core/timer-math';
+import { READOUT_MODES } from '@/core/types';
 import type {
   DashboardViewProps,
   DetailViewProps,
@@ -285,10 +287,11 @@ export function ClassicPlayer({
   backHref,
   onShare,
   shareNotice,
+  onOpenLog,
+  howToContent,
 }: PlayerViewProps) {
   const { cycles, snapshot, upcoming, playState, readoutMode, isFlashing } = engine;
   const activePeriod = snapshot.period;
-  const activeImage = activePeriod?.file?.downloadURL || timer.file?.downloadURL;
 
   return (
     <div
@@ -363,73 +366,87 @@ export function ClassicPlayer({
           </span>
         </div>
 
-        {/* Central tap-to-cycle readout */}
-        <button
-          type="button"
-          onClick={engine.cycleReadoutMode}
-          className="flex flex-1 cursor-pointer flex-col items-center justify-center px-4 text-center"
-        >
-          {readoutMode === 'COUNTDOWN' && (
-            <>
-              <div className="font-mono text-7xl font-medium tracking-tight sm:text-8xl">
-                {formatTimeMMSS(snapshot.periodSecondsRemaining)}
-              </div>
-              <div
-                className="mt-3 max-w-full px-2 text-4xl leading-tight font-bold tracking-wide uppercase sm:text-6xl"
-                style={{ fontFamily: 'var(--skin-font-display)' }}
-              >
-                {snapshot.isComplete ? 'Complete!' : activePeriod?.name || 'Ready'}
-              </div>
-            </>
-          )}
-          {readoutMode === 'PERIOD' && (
-            <>
-              <div className="font-mono text-7xl font-medium">
-                {formatTimeMMSS(snapshot.periodSecondsElapsed)}
-              </div>
-              <div className="mt-2 text-sm opacity-80">
-                Period · {formatTimeMMSS(activePeriod?.totalSeconds ?? 0)}
-              </div>
-            </>
-          )}
-          {readoutMode === 'CYCLE' && (
-            <>
-              <div className="font-mono text-7xl font-medium">
-                {formatTimeMMSS(snapshot.cycleSecondsElapsed)}
-              </div>
-              <div className="mt-2 text-sm opacity-80">
-                Cycle {snapshot.cycleIndex + 1}/{cycles.length} ·{' '}
-                {formatTimeMMSS(snapshot.cycle?.totalSeconds ?? 0)}
-              </div>
-            </>
-          )}
-          {readoutMode === 'TIME' && (
-            <>
-              <div className="font-mono text-7xl font-medium">
-                {formatTimeMMSS(snapshot.secondsElapsed)}
-              </div>
-              <div className="mt-2 text-sm opacity-80">
-                Total · {formatTimeMMSS(snapshot.totalSeconds)}
-              </div>
-            </>
-          )}
-          {readoutMode === 'DESCRIPTION' && (
-            <p className="max-w-md text-sm leading-relaxed">
-              {timer.description?.trim() || 'No notes for this timer.'}
-            </p>
-          )}
-          {readoutMode === 'IMAGE' &&
-            (activeImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={activeImage}
-                alt={activePeriod?.name || timer.name}
-                className="max-h-56 rounded object-contain"
-              />
-            ) : (
-              <p className="text-sm opacity-70">No image for this period.</p>
-            ))}
-        </button>
+        {/* Central tap-to-cycle readout or How-To panel */}
+        {readoutMode === 'HOWTO' ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-2">
+            {howToContent}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={engine.cycleReadoutMode}
+            className="flex flex-1 cursor-pointer flex-col items-center justify-center px-4 text-center"
+          >
+            {readoutMode === 'COUNTDOWN' && (
+              <>
+                <div className="font-mono text-7xl font-medium tracking-tight sm:text-8xl">
+                  {formatTimeMMSS(snapshot.periodSecondsRemaining)}
+                </div>
+                <div
+                  className="mt-3 max-w-full px-2 text-4xl leading-tight font-bold tracking-wide uppercase sm:text-6xl"
+                  style={{ fontFamily: 'var(--skin-font-display)' }}
+                >
+                  {snapshot.isComplete ? 'Complete!' : activePeriod?.name || 'Ready'}
+                </div>
+              </>
+            )}
+            {readoutMode === 'PERIOD' && (
+              <>
+                <div className="font-mono text-7xl font-medium">
+                  {formatTimeMMSS(snapshot.periodSecondsElapsed)}
+                </div>
+                <div className="mt-2 text-sm opacity-80">
+                  Period · {formatTimeMMSS(activePeriod?.totalSeconds ?? 0)}
+                </div>
+              </>
+            )}
+            {readoutMode === 'CYCLE' && (
+              <>
+                <div className="font-mono text-7xl font-medium">
+                  {formatTimeMMSS(snapshot.cycleSecondsElapsed)}
+                </div>
+                <div className="mt-2 text-sm opacity-80">
+                  Cycle {snapshot.cycleIndex + 1}/{cycles.length} ·{' '}
+                  {formatTimeMMSS(snapshot.cycle?.totalSeconds ?? 0)}
+                </div>
+              </>
+            )}
+            {readoutMode === 'TIME' && (
+              <>
+                <div className="font-mono text-7xl font-medium">
+                  {formatTimeMMSS(snapshot.secondsElapsed)}
+                </div>
+                <div className="mt-2 text-sm opacity-80">
+                  Total · {formatTimeMMSS(snapshot.totalSeconds)}
+                </div>
+              </>
+            )}
+          </button>
+        )}
+
+        {/* 6-slot mode + Log bar */}
+        <div className="grid grid-cols-6 border-y border-white/15 bg-black/30 text-center text-[10px] font-bold tracking-wider uppercase">
+          {READOUT_MODES.map((m, idx) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => engine.setReadoutMode(m)}
+              className={`cursor-pointer py-2 ${idx > 0 ? 'border-l border-white/15' : ''} ${
+                readoutMode === m ? 'bg-[#df2935] text-white' : 'text-white/75 hover:text-white'
+              }`}
+            >
+              {m === 'COUNTDOWN' ? 'COUNT' : m === 'HOWTO' ? 'HOW TO' : m}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={onOpenLog}
+            className="flex cursor-pointer items-center justify-center gap-1 border-l border-white/15 py-2 text-white/85 hover:bg-white/10 hover:text-white"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>LOG</span>
+          </button>
+        </div>
 
         {/* Active + upcoming periods preview */}
         <div className="w-full space-y-0.5">

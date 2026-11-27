@@ -7,6 +7,7 @@ import {
   ArrowUp,
   CheckSquare,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Edit,
   Headphones,
@@ -465,10 +466,17 @@ function RisoDetail(props: DetailViewProps) {
   );
 }
 
-function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerViewProps) {
+function RisoPlayer({
+  timer,
+  engine,
+  backHref,
+  onShare,
+  shareNotice,
+  onOpenLog,
+  howToContent,
+}: PlayerViewProps) {
   const { cycles, snapshot, upcoming, playState, readoutMode, isFlashing } = engine;
   const activePeriod = snapshot.period;
-  const activeImage = activePeriod?.file?.downloadURL || timer.file?.downloadURL;
 
   const primaryDigits =
     readoutMode === 'PERIOD'
@@ -552,24 +560,17 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
           <span>FINISH</span>
         </div>
 
-        {/* Giant Overprinted Multiply Numerals */}
-        <button
-          type="button"
-          onClick={engine.cycleReadoutMode}
-          className="relative flex flex-1 cursor-pointer items-center justify-center overflow-hidden px-3"
-        >
-          {readoutMode === 'IMAGE' ? (
-            activeImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-52 object-contain" />
-            ) : (
-              <p className="text-sm font-black uppercase opacity-60">No image for this period</p>
-            )
-          ) : readoutMode === 'DESCRIPTION' ? (
-            <p className="max-w-md text-sm font-bold">
-              {timer.description?.trim() || 'No notes for this timer.'}
-            </p>
-          ) : (
+        {/* Giant Overprinted Multiply Numerals or How-To Panel */}
+        {readoutMode === 'HOWTO' ? (
+          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-3 py-2">
+            {howToContent}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={engine.cycleReadoutMode}
+            className="relative flex flex-1 cursor-pointer items-center justify-center overflow-hidden px-3"
+          >
             <div className="relative flex items-center justify-center">
               <span
                 aria-hidden="true"
@@ -585,15 +586,15 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
                 {primaryDigits}
               </span>
             </div>
-          )}
 
-          <div className="absolute right-3 top-3 text-right">
-            <div className="text-2xl leading-none" style={{ fontFamily: 'var(--skin-font-display)' }}>
-              {formatTimeMMSS(snapshot.periodSecondsRemaining, true)}
+            <div className="absolute right-3 top-3 text-right">
+              <div className="text-2xl leading-none" style={{ fontFamily: 'var(--skin-font-display)' }}>
+                {formatTimeMMSS(snapshot.periodSecondsRemaining, true)}
+              </div>
+              <div className="text-[10px] font-bold tracking-widest">LEFT</div>
             </div>
-            <div className="text-[10px] font-bold tracking-widest">LEFT</div>
-          </div>
-        </button>
+          </button>
+        )}
 
         {/* Indigo banner — prominent active period name */}
         <div className="flex items-center justify-between gap-2 bg-[#1b1b3a] px-3 py-2 text-[#f3eee2]">
@@ -611,7 +612,7 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
           <div className="h-full bg-[#ffe800]" style={{ width: `${snapshot.periodProgress * 100}%` }} />
         </div>
 
-        {/* 6-mode bar */}
+        {/* 6-slot mode + Log bar */}
         <div className="grid grid-cols-6 border-b-[3px] border-[#1b1b3a] text-center text-[10px] font-black">
           {READOUT_MODES.map((m, idx) => (
             <button
@@ -622,9 +623,17 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
                 readoutMode === m ? 'bg-[#ff48b0] text-[#1b1b3a]' : ''
               }`}
             >
-              {m === 'COUNTDOWN' ? 'COUNT' : m === 'DESCRIPTION' ? 'NOTES' : m}
+              {m === 'COUNTDOWN' ? 'COUNT' : m === 'HOWTO' ? 'HOW TO' : m}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={onOpenLog}
+            className="flex cursor-pointer items-center justify-center gap-1 border-l-[1.5px] border-[#1b1b3a] py-1.5 hover:bg-[#ffe800]"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>LOG</span>
+          </button>
         </div>
 
         {/* Up next */}

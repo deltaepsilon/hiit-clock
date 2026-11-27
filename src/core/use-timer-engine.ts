@@ -243,11 +243,22 @@ export function useTimerEngine({
 
   const isModeAvailable = useCallback(
     (mode: ReadoutMode) => {
-      if (mode === 'DESCRIPTION') return Boolean(timer?.description?.trim());
-      if (mode === 'IMAGE') return Boolean(snapshot.period?.file?.downloadURL || timer?.file?.downloadURL);
+      if (mode === 'HOWTO') {
+        return Boolean(
+          timer?.description?.trim() ||
+            snapshot.period?.file?.downloadURL ||
+            timer?.file?.downloadURL ||
+            snapshot.period?.type === 'work'
+        );
+      }
       return true;
     },
-    [timer?.description, timer?.file?.downloadURL, snapshot.period?.file?.downloadURL]
+    [
+      timer?.description,
+      timer?.file?.downloadURL,
+      snapshot.period?.file?.downloadURL,
+      snapshot.period?.type,
+    ]
   );
 
   const cycleReadoutMode = useCallback(() => {

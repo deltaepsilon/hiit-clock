@@ -7,6 +7,7 @@ import {
   ArrowUp,
   CheckSquare,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Edit,
   Headphones,
@@ -489,10 +490,17 @@ function SketchbookDetail(props: DetailViewProps) {
   );
 }
 
-function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerViewProps) {
+function SketchbookPlayer({
+  timer,
+  engine,
+  backHref,
+  onShare,
+  shareNotice,
+  onOpenLog,
+  howToContent,
+}: PlayerViewProps) {
   const { cycles, snapshot, upcoming, playState, readoutMode, isFlashing } = engine;
   const activePeriod = snapshot.period;
-  const activeImage = activePeriod?.file?.downloadURL || timer.file?.downloadURL;
 
   return (
     <div
@@ -554,54 +562,43 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
         {/* Main countdown window */}
         <div className={winBox}>
           <WindowBar title="countdown.timer" bg="#f7a501" right="tap to switch ↻" />
-          <button
-            type="button"
-            onClick={engine.cycleReadoutMode}
-            className="relative flex w-full cursor-pointer flex-col items-start gap-1.5 p-4 text-left"
-          >
-            <span className="-rotate-2 rounded-full border-[1.5px] border-[#151515] bg-[#f54e00] px-3 py-0.5 text-xs font-extrabold text-white">
-              {snapshot.isComplete ? 'DONE!' : activePeriod?.type.toUpperCase() || 'READY'}
-            </span>
+          {readoutMode === 'HOWTO' ? (
+            <div className="flex max-h-64 justify-center overflow-y-auto p-3">{howToContent}</div>
+          ) : (
+            <button
+              type="button"
+              onClick={engine.cycleReadoutMode}
+              className="relative flex w-full cursor-pointer flex-col items-start gap-1.5 p-4 text-left"
+            >
+              <span className="-rotate-2 rounded-full border-[1.5px] border-[#151515] bg-[#f54e00] px-3 py-0.5 text-xs font-extrabold text-white">
+                {snapshot.isComplete ? 'DONE!' : activePeriod?.type.toUpperCase() || 'READY'}
+              </span>
 
-            {readoutMode === 'IMAGE' ? (
-              activeImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={activeImage} alt={activePeriod?.name || timer.name} className="max-h-36 rounded object-contain" />
-              ) : (
-                <p className="py-6 text-sm font-bold text-[#666]">No image for this period.</p>
-              )
-            ) : readoutMode === 'DESCRIPTION' ? (
-              <p className="py-4 text-sm leading-relaxed">
-                {timer.description?.trim() || 'No notes for this timer.'}
-              </p>
-            ) : (
-              <>
-                <span className="text-7xl leading-none font-extrabold tracking-tight sm:text-8xl">
-                  {readoutMode === 'PERIOD'
-                    ? formatTimeMMSS(snapshot.periodSecondsElapsed, true)
-                    : readoutMode === 'CYCLE'
-                      ? formatTimeMMSS(snapshot.cycleSecondsElapsed, true)
-                      : readoutMode === 'TIME'
-                        ? formatTimeMMSS(snapshot.secondsElapsed, true)
-                        : formatTimeMMSS(snapshot.periodSecondsRemaining, true)}
-                </span>
-                <span className="max-w-[78%] text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-                  {snapshot.isComplete ? 'Workout Complete!' : activePeriod?.name || 'Ready'}
-                </span>
-              </>
-            )}
+              <span className="text-7xl leading-none font-extrabold tracking-tight sm:text-8xl">
+                {readoutMode === 'PERIOD'
+                  ? formatTimeMMSS(snapshot.periodSecondsElapsed, true)
+                  : readoutMode === 'CYCLE'
+                    ? formatTimeMMSS(snapshot.cycleSecondsElapsed, true)
+                    : readoutMode === 'TIME'
+                      ? formatTimeMMSS(snapshot.secondsElapsed, true)
+                      : formatTimeMMSS(snapshot.periodSecondsRemaining, true)}
+              </span>
+              <span className="max-w-[78%] text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+                {snapshot.isComplete ? 'Workout Complete!' : activePeriod?.name || 'Ready'}
+              </span>
 
-            <div className="h-3 w-2/3 overflow-hidden rounded-full border-[1.5px] border-[#151515] bg-[#eeefe9]">
-              <div
-                className="h-full border-r-[1.5px] border-[#151515] bg-[#1d4aff]"
-                style={{ width: `${snapshot.periodProgress * 100}%` }}
-              />
-            </div>
+              <div className="h-3 w-2/3 overflow-hidden rounded-full border-[1.5px] border-[#151515] bg-[#eeefe9]">
+                <div
+                  className="h-full border-r-[1.5px] border-[#151515] bg-[#1d4aff]"
+                  style={{ width: `${snapshot.periodProgress * 100}%` }}
+                />
+              </div>
 
-            <div className="pointer-events-none absolute bottom-1 right-1 opacity-90">
-              <StopwatchMascot />
-            </div>
-          </button>
+              <div className="pointer-events-none absolute bottom-1 right-1 opacity-90">
+                <StopwatchMascot />
+              </div>
+            </button>
+          )}
 
           <div
             className="grid grid-cols-6 border-t-[1.5px] border-[#151515] text-center text-[10px] font-bold"
@@ -616,9 +613,17 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
                   readoutMode === m ? 'bg-[#151515] text-white' : 'bg-white text-[#151515]'
                 }`}
               >
-                {m === 'COUNTDOWN' ? 'COUNT' : m === 'DESCRIPTION' ? 'NOTE' : m === 'IMAGE' ? 'PIC' : m}
+                {m === 'COUNTDOWN' ? 'COUNT' : m === 'HOWTO' ? 'HOW TO' : m}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={onOpenLog}
+              className="flex cursor-pointer items-center justify-center gap-1 border-l-[1.5px] border-[#151515] bg-[#fff6d9] py-1.5 text-[#151515] hover:bg-[#f7a501]"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>LOG</span>
+            </button>
           </div>
         </div>
 
