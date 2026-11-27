@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Builder multi-select — Instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.k{background:#f3f3f0;border:0;border-radius:6px;box-shadow:0 2px 0 #a9a9a4;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#2a2a28}
+.lb{font-size:10px;color:#4a4a47;letter-spacing:.04em}
+.scr{background:#121212;border-radius:10px;box-shadow:inset 0 0 0 3px #2a2a28;color:#efefe9}
+.dot{font-family:'Doto',monospace;font-weight:900}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.mk{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #d7d7d3; font-family: 'IBM Plex Mono', monospace; color: #2a2a28; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+  <div class="lb" style="display: flex; justify-content: space-between"><span>hiit clock</span><span>edit · select mode</span></div>
+  <div style="display: flex; gap: 10px">
+    <a class="k" href="#" aria-label="Back" style="width: 52px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="scr" style="flex: 1; display: grid; place-items: center"><span class="dot" style="font-size: 24px">EDIT</span></div>
+    <button class="k" aria-label="Account" style="width: 52px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div class="scr" style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px">Tabata 20/40 (copy)</span><span style="font-size: 10px; color: #9a9a94">20:10 · 41 periods</span></div>
+  <div class="lb" style="display: flex; justify-content: space-between"><span>periods · <b style="color: #b33700">3 selected</b></span><span>tap rows to select</span></div>
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <sc-for list="{{periods}}" as="p" hint-placeholder-count="8">
+      <div style="display: flex; gap: 8px">
+        <div style="flex: 1; display: flex; align-items: center; gap: 12px; height: 46px; border-radius: 6px; background: #121212; color: #efefe9; padding: 0 12px; box-shadow: inset 4px 0 0 {{p.c}}">
+          <span class="dot" style="font-size: 18px; width: 64px">{{p.d}}</span><span style="font-size: 12px; flex: 1">{{p.n}}</span>
+        </div>
+        <button aria-label="Select period" role="checkbox" aria-checked="{{p.sel}}" style="width: 46px; height: 46px; border: 0; border-radius: 6px; background: {{p.box}}; box-shadow: 0 2px 0 #a9a9a4; display: grid; place-items: center; color: #121212">
+          <sc-if value="{{p.sel}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" style="stroke-width: 3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if>
+        </button>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top: auto; background: #2a2a28; border-radius: 10px; padding: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; color: #efefe9">
+    <div class="mk"><button class="k" aria-label="Select all" style="width: 100%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></svg></button>all</div>
+    <div class="mk"><button class="k" aria-label="Duplicate selected" style="width: 100%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V4H4v12h4"/></svg></button>dup</div>
+    <div class="mk"><button class="k" aria-label="Move up" style="width: 100%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>up</div>
+    <div class="mk"><button class="k" aria-label="Move down" style="width: 100%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>down</div>
+    <div class="mk"><button class="k" aria-label="Delete selected" style="width: 100%; background: #ff4f00; box-shadow: 0 2px 0 #b33700"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>del</div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+    <button class="k" style="font-size: 12px">delete</button>
+    <button class="k" style="font-size: 12px; background: #2a2a28; color: #efefe9; box-shadow: 0 2px 0 #0d0d0c">done</button>
+    <button class="k" style="font-size: 12px; background: #ff4f00; box-shadow: 0 2px 0 #b33700; color: #121212; font-weight: 600">save</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [['00:10', 'prepare', '#6b6b66', false], ['00:20', 'round 1', '#ff4f00', true], ['00:40', 'rest', '#6b6b66', true], ['00:20', 'round 2', '#f5c400', false], ['00:40', 'rest', '#6b6b66', false], ['00:20', 'round 3', '#2fae66', true], ['00:40', 'rest', '#6b6b66', false], ['00:20', 'round 4', '#2f6fd6', false]];
+    return { periods: rows.map((r) => ({ d: r[0], n: r[1], c: r[2], sel: r[3], box: r[3] ? '#ff4f00' : '#f3f3f0' })) };
+  }
+}
+</script>
+</body>
+</html>

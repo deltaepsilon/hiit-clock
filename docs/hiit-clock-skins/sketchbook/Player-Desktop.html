@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player desktop — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:3px 3px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:12px;background:#fff;box-shadow:5px 5px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700}
+.sq{width:11px;height:11px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.q{display:flex;align-items:center;gap:12px;padding:0 14px;height:58px;border-bottom:1px dashed #999;font-size:18px;font-weight:700}
+.tab{flex:1;text-align:center;padding:9px 0;border-left:1.5px solid #151515}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 22px 28px; display: flex; gap: 26px">
+  <div style="width: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px">
+    <button class="b" aria-label="Previous period" style="width: 76px; height: 76px; border-radius: 16px"><svg width="26" height="26" viewBox="0 0 24 24" fill="#151515" aria-hidden="true"><rect x="4" y="5" width="3" height="14" rx="1"/><path d="M19 5v14L8 12z"/></svg></button>
+    <button class="b" aria-label="Pause" style="width: 104px; height: 120px; border-radius: 22px; background: #f54e00; color: #fff; flex-direction: column; font-size: 16px; box-shadow: 5px 5px 0 #151515"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>Pause</button>
+    <button class="b" aria-label="Next period" style="width: 76px; height: 76px; border-radius: 16px"><svg width="26" height="26" viewBox="0 0 24 24" fill="#151515" aria-hidden="true"><rect x="17" y="5" width="3" height="14" rx="1"/><path d="M5 5v14l11-7z"/></svg></button>
+  </div>
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <a class="b" href="#" aria-label="Back" style="width: 48px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <div style="flex: 1"><div style="font-weight: 800; font-size: 26px; line-height: 1">Tabata 20/40</div><span class="m" style="font-size: 12px; color: #555">cycle 3 of 21 · 2:46 / 20:10</span></div>
+      <button class="b" aria-label="Media session" style="width: 48px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg></button>
+      <button class="b" aria-label="Share" style="width: 48px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button>
+    </div>
+    <div style="display: flex; gap: 4px; height: 22px; border: 1.5px solid #151515; border-radius: 8px; padding: 4px; background: #fff">
+      <sc-for list="{{segs}}" as="s" hint-placeholder-count="21"><div style="flex: 1; background: {{s.bg}}; opacity: {{s.op}}; border-radius: 3px"></div></sc-for>
+    </div>
+    <div class="w" style="flex: 1; display: flex; flex-direction: column">
+      <div class="tb" style="background: #f7a501"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">countdown.timer</span><span style="margin-left: auto">click the clock to switch view ↻</span></div>
+      <div style="flex: 1; position: relative; padding: 22px 30px; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+        <span style="align-self: flex-start; background: #f54e00; color: #fff; border: 1.5px solid #151515; border-radius: 999px; padding: 4px 16px; font-weight: 800; font-size: 20px; transform: rotate(-3deg)">WORK · Round 3</span>
+        <span style="font-weight: 800; font-size: 230px; line-height: 0.9; letter-spacing: -0.05em">0:14</span>
+        <div style="height: 16px; width: 55%; border: 1.5px solid #151515; border-radius: 999px; background: #eeefe9; overflow: hidden"><div style="width: 30%; height: 100%; background: #1d4aff; border-right: 1.5px solid #151515"></div></div>
+        <span class="m" style="font-size: 13px; color: #555">6s into this cycle · 0:54 left</span>
+        <svg width="190" height="216" viewBox="0 0 132 150" style="position: absolute; right: 30px; bottom: 26px" role="img" aria-label="Stopwatch mascot mid-squat">
+          <g fill="none" stroke="#151515" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M44 118 L34 140 M86 118 L98 140"/><path d="M26 140 h16 M90 140 h16"/><path d="M28 76 L8 66 M104 76 L124 62"/>
+            <rect x="0" y="58" width="12" height="16" rx="2" fill="#151515"/><rect x="118" y="52" width="12" height="16" rx="2" fill="#151515"/>
+            <rect x="58" y="14" width="16" height="10" rx="2" fill="#f7a501"/><path d="M66 14 v-6 M58 8 h16"/>
+            <circle cx="66" cy="78" r="46" fill="#fff"/><path d="M24 60 Q66 44 108 60" stroke="#f54e00" stroke-width="7"/>
+            <circle cx="52" cy="76" r="4" fill="#151515"/><circle cx="80" cy="76" r="4" fill="#151515"/><path d="M54 94 Q66 104 78 94"/>
+            <path d="M100 32 q6 -8 2 -14 M110 40 q8 -4 8 -12" stroke-width="2.4"/>
+          </g>
+        </svg>
+      </div>
+      <div class="m" style="display: flex; border-top: 1.5px solid #151515; font-size: 12px; font-weight: 700">
+        <span class="tab" style="border-left: 0; background: #151515; color: #fff">COUNTDOWN</span><span class="tab">PERIOD</span><span class="tab">CYCLE</span><span class="tab">TIME</span><span class="tab">NOTES</span><span class="tab">IMAGE</span>
+      </div>
+    </div>
+  </div>
+  <div style="width: 290px; display: flex; flex-direction: column; justify-content: center">
+    <div class="w">
+      <div class="tb" style="background: #dfe3ff"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">up_next.txt</span></div>
+      <div class="q" style="background: #fff6d9"><span style="width: 30px; height: 30px; border: 1.5px solid #151515; border-radius: 7px; background: #30a46c; display: grid; place-items: center; font-weight: 800; font-size: 14px">3</span><span style="flex: 1">Round 3 <span class="m" style="font-size: 11px; font-weight: 500">now</span></span><span class="m" style="font-size: 15px">0:14</span></div>
+      <div class="q"><span style="width: 30px; height: 30px; border: 1.5px solid #151515; border-radius: 7px; background: #b9bbb3; display: grid; place-items: center; font-weight: 800; font-size: 14px">3</span><span style="flex: 1">Rest</span><span class="m" style="font-size: 15px">0:40</span></div>
+      <div class="q"><span style="width: 30px; height: 30px; border: 1.5px solid #151515; border-radius: 7px; background: #1d4aff; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px">4</span><span style="flex: 1">Round 4</span><span class="m" style="font-size: 15px">0:20</span></div>
+      <div class="q" style="border-bottom: 0"><span style="width: 30px; height: 30px; border: 1.5px solid #151515; border-radius: 7px; background: #b9bbb3; display: grid; place-items: center; font-weight: 800; font-size: 14px">4</span><span style="flex: 1">Rest</span><span class="m" style="font-size: 15px">0:40</span></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#f54e00', '#f7a501', '#30a46c', '#1d4aff', '#9b5cff', '#e8407a'];
+    const segs = [];
+    for (let i = 0; i < 21; i++) segs.push({ bg: i === 0 ? '#b9bbb3' : pal[(i - 1) % 6], op: i < 3 ? 1 : (i === 3 ? 0.85 : 0.3) });
+    return { segs };
+  }
+}
+</script>
+</body>
+</html>

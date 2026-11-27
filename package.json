@@ -1,20 +1,34 @@
 {
-  "name": "@quiver/hiit-clock",
-  "version": "1.0.0",
-  "main": "index.js",
-  "repository": "https://gitlab.com/deltaepsilon/hiit-clock.git",
-  "author": "Chris Esplin <chris@christopheresplin.com>",
-  "license": "MIT",
+  "name": "hiit-clock",
+  "version": "2.0.0",
   "private": true,
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build": "docker-compose build",
-    "dev": "docker-compose build workspace && docker-compose run --service-ports --rm workspace zsh",
-    "connect": "docker exec -it hiit-clock_workspace_1 zsh",
-    "ci:login": "npx firebase login:ci --no-localhost",
-    "ci:build": "docker build --tag=hiit-clock .",
-    "ci:interactive": "docker run -it --rm hiit-clock sh",
-    "ci:pull": "docker pull us.gcr.io/quiver-hiit-clock/hiit-clock:latest",
-    "ci:latest": "docker run -it --rm us.gcr.io/quiver-hiit-clock/hiit-clock:latest sh",
-    "windows:watch": "powershell ./bin/watch.ps1"
+    "dev": "next dev --port 3300",
+    "build": "next build && cp -r public .next/standalone/public && cp -r .next/static .next/standalone/.next/static",
+    "start": "node .next/standalone/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lock:npm": "npm install --package-lock-only --ignore-scripts"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "firebase": "^11.6.0",
+    "lucide-react": "^0.511.0",
+    "next": "^16.0.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwind-merge": "^3.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.4",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3"
   }
 }

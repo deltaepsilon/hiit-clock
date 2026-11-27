@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browse Kettlebell — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:4px 4px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.sq{width:10px;height:10px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lr{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:50px;border-bottom:1px dashed #999;font-size:15px;font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="flex: 1; font-weight: 800; font-size: 24px">Kettlebell</span>
+    <button class="b" aria-label="Account" style="width: 44px; border-radius: 50%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: flex-start">
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+      <span style="align-self: flex-start; background: #30a46c; border: 1.5px solid #151515; border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 13px; transform: rotate(-2deg)">minimal / effective</span>
+      <span style="font-size: 15px; line-height: 1.45">We're starting with workouts from <a href="#" style="text-decoration: underline; font-weight: 700">KettlebellsWorkouts.com</a> and <a href="#" style="text-decoration: underline; font-weight: 700">CavemanTraining.com</a></span>
+    </div>
+    <svg width="64" height="80" viewBox="0 0 64 80" role="img" aria-label="Kettlebell doodle"><g fill="none" stroke="#151515" stroke-width="3" stroke-linejoin="round"><path d="M18 30 Q18 6 32 6 Q46 6 46 30"/><path d="M10 52 Q10 30 32 30 Q54 30 54 52 Q54 74 32 74 Q10 74 10 52z" fill="#f7a501"/><path d="M22 50 q10 -8 20 0"/></g></svg>
+  </div>
+  <label class="b" style="justify-content: flex-start; padding: 0 6px 0 12px; height: 48px; box-shadow: none; font-weight: 500">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+    <input placeholder="Filter" aria-label="Filter timers" style="flex: 1; border: 0; font: inherit; font-size: 15px; outline: none; background: transparent">
+    <button aria-label="Clear filter" style="width: 34px; height: 34px; border: 0; background: transparent; display: grid; place-items: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </label>
+  <div class="w">
+    <div class="tb" style="background: #f7a501"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">kettlebell/</span><span style="margin-left: auto">curated</span></div>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+      <a class="lr" href="#"><svg class="i" viewBox="0 0 24 24" style="width: 18px; height: 18px; color: #555" aria-label="Public"><circle cx="9" cy="8" r="3"/><path d="M3 19c.5-3 3-5 6-5s5.5 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/></svg><span class="m" style="width: 52px; font-size: 14px">{{r.d}}</span><span style="flex: 1">{{r.n}}</span><svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const data = [['04:30', 'Caveman Fusion 4.5'], ['08:00', 'KettlebellsWorkouts.com 01'], ['07:20', 'KettlebellsWorkouts.com 02'], ['14:40', 'KettlebellsWorkouts.com 03'], ['10:00', 'KettlebellsWorkouts.com 04'], ['06:00', 'KettlebellsWorkouts.com 05'], ['16:00', 'KettlebellsWorkouts.com 06'], ['12:00', 'KettlebellsWorkouts.com 07']];
+    return { rows: data.map((x) => ({ d: x[0], n: x[1] })) };
+  }
+}
+</script>
+</body>
+</html>

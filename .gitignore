@@ -1,5 +1,12 @@
-node_modules
-.next
-out
-service-account.json
-env.list
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.log
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*

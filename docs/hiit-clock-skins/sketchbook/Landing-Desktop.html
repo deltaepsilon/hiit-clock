@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Landing desktop — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:4px 4px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.sq{width:10px;height:10px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 24px 40px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; align-items: center; gap: 14px">
+    <span style="font-weight: 800; font-size: 20px">HIIT Clock</span>
+    <span class="m" style="font-size: 12px; color: #555">File · Timers · Browse · Help</span>
+    <a class="b" href="#" style="margin-left: auto; padding: 0 16px; font-size: 15px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Log in</a>
+  </div>
+  <div style="display: flex; gap: 32px; flex: 1; min-height: 0">
+    <div style="flex: 1.15; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+      <span style="align-self: flex-start; background: #f7a501; border: 1.5px solid #151515; border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 14px; transform: rotate(-2deg)">interval timer for humans who sweat</span>
+      <div style="display: flex; align-items: flex-end; gap: 18px">
+        <h1 style="margin: 0; font-weight: 800; font-size: 118px; line-height: 0.9; letter-spacing: -0.04em">HIIT<br>Clock</h1>
+        <svg width="150" height="170" viewBox="0 0 132 150" role="img" aria-label="Stopwatch mascot lifting dumbbells">
+          <g fill="none" stroke="#151515" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M44 118 L34 140 M86 118 L98 140"/><path d="M26 140 h16 M90 140 h16"/>
+            <path d="M28 76 L8 66 M104 76 L124 62"/>
+            <rect x="0" y="58" width="12" height="16" rx="2" fill="#151515"/><rect x="118" y="52" width="12" height="16" rx="2" fill="#151515"/>
+            <rect x="58" y="14" width="16" height="10" rx="2" fill="#f7a501"/><path d="M66 14 v-6 M58 8 h16"/>
+            <circle cx="66" cy="78" r="46" fill="#fff"/>
+            <path d="M24 60 Q66 44 108 60" stroke="#f54e00" stroke-width="7"/>
+            <circle cx="52" cy="76" r="4" fill="#151515"/><circle cx="80" cy="76" r="4" fill="#151515"/>
+            <path d="M54 94 Q66 104 78 94"/>
+          </g>
+        </svg>
+      </div>
+      <a class="b" href="#" style="align-self: flex-start; height: 64px; padding: 0 30px; background: #f54e00; color: #fff; font-size: 20px; box-shadow: 5px 5px 0 #151515"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create a timer</a>
+    </div>
+    <div class="w" style="flex: 1; align-self: center">
+      <div class="tb" style="background: #dfe3ff"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">popular_timers/</span><span style="margin-left: auto">8 folders</span></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+          <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px dashed #999; font-weight: 700; font-size: 17px">
+            <span style="width: 34px; height: 28px; border: 1.5px solid #151515; border-radius: 3px 8px 6px 6px; background: {{c.color}}"></span>
+            <span style="flex: 1">{{c.name}}</span>
+            <svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div class="m" style="display: flex; justify-content: space-between; font-size: 12px; color: #555"><span>↓ scroll for features</span><span>policies</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#f54e00', '#f7a501', '#30a46c', '#1d4aff', '#9b5cff', '#e8407a'];
+    const names = ['Kettlebell', 'Flexibility', 'Fitness Blender', 'CrossFit', 'Powerlifting', 'Stronglifts', 'Tabata', 'Custom'];
+    return { cats: names.map((name, i) => ({ name, color: pal[i % 6] })) };
+  }
+}
+</script>
+</body>
+</html>

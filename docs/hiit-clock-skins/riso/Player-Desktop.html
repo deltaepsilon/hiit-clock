@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player desktop — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5}
+.ib{width:60px;border:0;background:transparent;display:grid;place-items:center;color:#1b1b3a}
+.tr{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#1b1b3a;font-size:12px;font-weight:900;letter-spacing:.08em}
+.q{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1.5px solid #1b1b3a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; overflow: hidden">
+  <div style="width: 150px; border-right: 3px solid #1b1b3a; display: grid; grid-template-rows: 1fr 1.6fr 1fr">
+    <button class="tr" aria-label="Previous period" style="border-bottom: 3px solid #1b1b3a"><svg width="30" height="30" viewBox="0 0 24 24" fill="#1b1b3a" aria-hidden="true"><rect x="3" y="5" width="3" height="14"/><path d="M20 5v14L8 12z"/></svg>BACK</button>
+    <button aria-label="Pause" class="an" style="border: 0; background: #ff48b0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 30px; color: #1b1b3a"><svg width="40" height="40" viewBox="0 0 24 24" fill="#1b1b3a" aria-hidden="true"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>PAUSE</button>
+    <button class="tr" aria-label="Next period" style="border-top: 3px solid #1b1b3a"><svg width="30" height="30" viewBox="0 0 24 24" fill="#1b1b3a" aria-hidden="true"><rect x="18" y="5" width="3" height="14"/><path d="M4 5v14l12-7z"/></svg>SKIP</button>
+  </div>
+  <div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+    <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 64px">
+      <a class="ib" href="#" aria-label="Back" style="border-right: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <div style="flex: 1; padding: 0 16px; display: flex; flex-direction: column; justify-content: center"><span class="cd" style="font-size: 26px; line-height: 1">Tabata 20/40</span><span class="sm">Heat 03 of 21 — 2:46 / 20:10</span></div>
+      <button class="ib" aria-label="Media session" style="border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6"/><rect x="17" y="14" width="4" height="6"/></svg></button>
+      <button class="ib" aria-label="Share" style="border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5M9 5h10v10"/></svg></button>
+    </div>
+    <div style="padding: 12px 18px 0; display: flex; gap: 3px; height: 30px; align-items: flex-end">
+      <sc-for list="{{segs}}" as="s" hint-placeholder-count="21"><div style="flex: 1; height: {{s.h}}; background: {{s.bg}}; opacity: {{s.op}}"></div></sc-for>
+    </div>
+    <div class="sm" style="display: flex; justify-content: space-between; padding: 4px 18px 0"><span>Start</span><span>▲ You are here</span><span>Finish</span></div>
+    <div style="flex: 1; position: relative; min-height: 0">
+      <span aria-hidden="true" class="an" style="position: absolute; left: 20px; top: -30px; font-size: 470px; line-height: 1; color: #0078bf; mix-blend-mode: multiply">14</span>
+      <span class="an" style="position: absolute; left: 34px; top: -22px; font-size: 470px; line-height: 1; color: #ff48b0; mix-blend-mode: multiply">14</span>
+      <div style="position: absolute; right: 24px; top: 24px; text-align: right"><div class="an" style="font-size: 44px; line-height: 1">0:14</div><span class="sm">Sec left</span></div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 18px; background: #1b1b3a; color: #f3eee2"><span class="an" style="font-size: 54px; line-height: 1">WORK!</span><span class="cd" style="font-size: 26px">Round 3</span></div>
+    <div style="height: 10px; background: #e2dccd"><div style="width: 30%; height: 100%; background: #ffe800"></div></div>
+    <div class="sm" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center">
+      <span style="padding: 10px 0; background: #ff48b0">Countdown</span><span style="padding: 10px 0; border-left: 1.5px solid #1b1b3a">Period</span><span style="padding: 10px 0; border-left: 1.5px solid #1b1b3a">Cycle</span><span style="padding: 10px 0; border-left: 1.5px solid #1b1b3a">Total</span><span style="padding: 10px 0; border-left: 1.5px solid #1b1b3a">Notes</span><span style="padding: 10px 0; border-left: 1.5px solid #1b1b3a">Image</span>
+    </div>
+  </div>
+  <div style="width: 300px; border-left: 3px solid #1b1b3a; display: flex; flex-direction: column">
+    <div style="padding: 14px 18px; border-bottom: 3px solid #1b1b3a"><span class="an" style="font-size: 30px">ON DECK</span></div>
+    <div class="q"><span class="sm" style="width: 48px">Next</span><span class="cd" style="flex: 1; font-size: 26px">Rest</span><span class="an" style="font-size: 26px">0:40</span></div>
+    <div class="q"><span class="sm" style="width: 48px">Then</span><span class="cd" style="flex: 1; font-size: 26px; color: #0078bf">Round 4</span><span class="an" style="font-size: 26px">0:20</span></div>
+    <div class="q"><span class="sm" style="width: 48px"></span><span class="cd" style="flex: 1; font-size: 26px">Rest</span><span class="an" style="font-size: 26px">0:40</span></div>
+    <div class="q"><span class="sm" style="width: 48px"></span><span class="cd" style="flex: 1; font-size: 26px; color: #765ba7">Round 5</span><span class="an" style="font-size: 26px">0:20</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#ff48b0', '#ffe800', '#00a95c', '#0078bf', '#765ba7', '#ff6c2f'];
+    const segs = [];
+    for (let i = 0; i < 21; i++) segs.push({ bg: i === 0 ? '#1b1b3a' : pal[(i - 1) % 6], h: i === 3 ? '22px' : (i % 2 ? '15px' : '10px'), op: i <= 3 ? 1 : 0.35 });
+    return { segs };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Landing mobile — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:4px 4px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.sq{width:10px;height:10px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fig{height:150px;margin:0 14px 14px;border:1.5px dashed #151515;border-radius:8px;display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:#555;background:#eeefe9}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 3350px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="font-weight: 800; font-size: 18px">HIIT Clock</span>
+    <a class="b" href="#" style="padding: 0 14px; font-size: 14px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Log in</a>
+  </div>
+  <div style="display: flex; align-items: flex-end; gap: 6px">
+    <h1 style="margin: 0; font-weight: 800; font-size: 76px; line-height: 0.88; letter-spacing: -0.04em; flex: 1">HIIT<br>Clock</h1>
+    <svg width="112" height="128" viewBox="0 0 132 150" role="img" aria-label="Stopwatch mascot lifting dumbbells">
+      <g fill="none" stroke="#151515" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M44 118 L34 140 M86 118 L98 140"/><path d="M26 140 h16 M90 140 h16"/><path d="M28 76 L8 66 M104 76 L124 62"/>
+        <rect x="0" y="58" width="12" height="16" rx="2" fill="#151515"/><rect x="118" y="52" width="12" height="16" rx="2" fill="#151515"/>
+        <rect x="58" y="14" width="16" height="10" rx="2" fill="#f7a501"/><path d="M66 14 v-6 M58 8 h16"/>
+        <circle cx="66" cy="78" r="46" fill="#fff"/><path d="M24 60 Q66 44 108 60" stroke="#f54e00" stroke-width="7"/>
+        <circle cx="52" cy="76" r="4" fill="#151515"/><circle cx="80" cy="76" r="4" fill="#151515"/><path d="M54 94 Q66 104 78 94"/>
+      </g>
+    </svg>
+  </div>
+  <a class="b" href="#" style="height: 58px; background: #f54e00; color: #fff; font-size: 18px; box-shadow: 4px 4px 0 #151515"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create a timer</a>
+  <div class="w">
+    <div class="tb" style="background: #dfe3ff"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">popular_timers/</span></div>
+    <sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 48px; border-bottom: 1px dashed #999; font-weight: 700; font-size: 16px">
+        <span style="width: 26px; height: 21px; border: 1.5px solid #151515; border-radius: 3px 7px 5px 5px; background: {{c.color}}"></span><span style="flex: 1">{{c.name}}</span>
+        <svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </sc-for>
+  </div>
+  <div class="w">
+    <div class="tb" style="background: #f7a501"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">intro.mov</span></div>
+    <div style="height: 190px; display: grid; place-items: center; background: #151515"><span style="width: 64px; height: 64px; border-radius: 50%; background: #f54e00; border: 1.5px solid #fff; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span></div>
+  </div>
+  <div class="w">
+    <div class="tb" style="background: #e8407a"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">README_old_app.txt</span></div>
+    <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.5">
+      <h2 style="margin: 0; font-weight: 800; font-size: 26px; line-height: 1.05">Where's the old HIIT Clock?</h2>
+      <p style="margin: 0">You can find the original HIIT Clock at <a href="https://v1.hiitclock.com" style="text-decoration: underline; font-weight: 700">v1.hiitclock.com</a>.</p>
+      <p style="margin: 0">The original app isn't aging very well, so it was time for a full rewrite. The new app has slightly different functionality and a new look. You're welcome to use the old app as long as you like, but it's no longer supported.</p>
+      <p style="margin: 0">The upside is that I can maintain and add features to the new HIIT Clock!</p>
+      <div style="display: flex; align-items: center; gap: 12px"><div style="width: 56px; height: 56px; border: 1.5px solid #151515; border-radius: 50%; background: #eeefe9; display: grid; place-items: center; font-size: 10px" class="m">[PHOTO]</div><span style="font-weight: 700">Chris Esplin<br><span class="m" style="font-weight: 500; font-size: 12px">chris@hiitclock.com</span></span></div>
+    </div>
+  </div>
+  <sc-for list="{{feats}}" as="f" hint-placeholder-count="5">
+    <div class="w">
+      <div class="tb" style="background: {{f.c}}"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">{{f.file}}</span></div>
+      <div style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-weight: 800; font-size: 26px; line-height: 1.05">{{f.t}}</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; white-space: pre-line">{{f.b}}</p>
+      </div>
+      <div class="fig">[APP SCREENSHOT]</div>
+    </div>
+  </sc-for>
+  <a href="#" class="m" style="text-align: center; text-decoration: underline; font-size: 13px">Policies</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3350}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#f54e00', '#f7a501', '#30a46c', '#1d4aff', '#9b5cff', '#e8407a'];
+    const names = ['Kettlebell', 'Flexibility', 'Fitness Blender', 'CrossFit', 'Powerlifting', 'Stronglifts', 'Tabata', 'Custom'];
+    const feats = [
+      ['Optimized for phones', 'I designed HIIT Clock for phones.\nInstall HIIT Clock to your homescreen for Android.\nNavigate to HIITClock.com in Safari on iOS.', 'phones.app', '#30a46c'],
+      ['Audio-only mode', 'Out for a run? Turn on audio cues and run HIIT Clock on your phone in your pocket.', 'audio.wav', '#f7a501'],
+      ['Quickstart workouts', "I've seeded the database with common intervals and workouts from the health and fitness community.", 'quickstart/', '#dfe3ff'],
+      ['Contribute to the community', 'Share your custom intervals with the HIIT Clock community.\nShare with a link, or make your workouts publicly searchable.', 'community.html', '#9b5cff'],
+      ['Custom intervals', 'Create and save your custom workouts.\nShare workouts with friends or clients.\nCopy and modify existing workouts.', 'builder.timer', '#f54e00']
+    ];
+    return {
+      cats: names.map((name, i) => ({ name, color: pal[i % 6] })),
+      feats: feats.map((f) => ({ t: f[0], b: f[1], file: f[2], c: f[3] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

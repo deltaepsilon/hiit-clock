@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:4px 4px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.sq{width:10px;height:10px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lr{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:46px;border-bottom:1px dashed #999;font-size:15px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; position: relative">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a class="b" href="#" aria-label="Home" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="flex: 1; font-weight: 800; font-size: 24px">Dashboard</span>
+    <button class="b" aria-label="Account menu" style="width: 44px; border-radius: 50%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <label class="b" style="justify-content: flex-start; padding: 0 6px 0 12px; height: 48px; box-shadow: none; font-weight: 500">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+    <input placeholder="Search timers" aria-label="Search timers" style="flex: 1; border: 0; font: inherit; font-size: 15px; outline: none; background: transparent">
+    <button aria-label="Clear search" style="width: 34px; height: 34px; border: 0; background: transparent; display: grid; place-items: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </label>
+  <div class="w">
+    <div class="tb" style="background: #dfe3ff"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">search: recent public</span><span style="margin-left: auto">h:mm:ss</span></div>
+    <sc-for list="{{comm}}" as="r" hint-placeholder-count="13">
+      <a class="lr" href="#"><span class="m" style="width: 72px; font-size: 13px">{{r.d}}</span><span style="flex: 1">{{r.n}}</span><svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+    </sc-for>
+  </div>
+  <button aria-label="Create timer" class="b" style="position: absolute; right: 18px; bottom: 24px; height: 64px; padding: 0 22px; border-radius: 999px; background: #f54e00; color: #fff; font-size: 17px; box-shadow: 4px 4px 0 #151515"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New timer</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const comm = [['24:46', 'Tabata 40/20'], ['04:10', 'Powershed hiit'], ['37:27', 'MotionPLaylist'], ['07:30', 'Guitar 3'], ['18:35', 'H&F Partner Circuit'], ['32:30', 'Glutes amnesia'], ['17:20:45', 'Travian Farming 1:1'], ['43:00', 'Sydney Hyrox strength'], ['33:20', '30 straight gym adam'], ['59:50', 'Margaret New HIIT Timer'], ['05:00', '60 no rest Warmup'], ['06:00', 'Bozman - S5 - Round 1'], ['56:20', 'CHICKEN SATURDAY']];
+    return { comm: comm.map((x) => ({ d: x[0], n: x[1] })) };
+  }
+}
+</script>
+</body>
+</html>

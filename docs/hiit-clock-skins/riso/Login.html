@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Login — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}
+.ib{width:52px;border:0;background:transparent;display:grid;place-items:center;color:#1b1b3a}
+.btn{border:3px solid #1b1b3a;background:#f3eee2;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:20px;color:#1b1b3a;width:100%}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 56px">
+    <a class="ib" href="#" aria-label="Back" style="border-right: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="sm" style="flex: 1; display: flex; align-items: center; padding: 0 12px">Registration desk</span>
+  </div>
+  <div style="position: relative; height: 196px; margin: 14px 14px 0">
+    <span aria-hidden="true" class="an" style="position: absolute; left: 0; top: 0; font-size: 92px; line-height: 0.95; color: #0078bf; mix-blend-mode: multiply">PICK UP<br>YOUR BIB</span>
+    <h1 class="an" style="margin: 0; position: absolute; left: 4px; top: 4px; font-size: 92px; line-height: 0.95; color: #ff48b0; mix-blend-mode: multiply">PICK UP<br>YOUR BIB</h1>
+  </div>
+  <span style="margin: 4px 14px 16px; font-size: 15px; font-weight: 500">Sign in to save and share your timers.</span>
+  <div style="padding: 0 14px; display: flex; flex-direction: column; gap: 12px">
+    <button class="btn"><span style="width: 26px; height: 26px; border: 2.5px solid #1b1b3a; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-stretch: 100%">G</span>Continue with Google</button>
+    <div class="sm" style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; border-top: 1.5px solid #1b1b3a"></div>or<div style="flex: 1; border-top: 1.5px solid #1b1b3a"></div></div>
+    <label class="sm" style="display: flex; flex-direction: column; gap: 6px">Email
+      <input type="email" placeholder="you@example.com" style="height: 52px; border: 3px solid #1b1b3a; background: #fff; padding: 0 12px; font: inherit; font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #1b1b3a">
+    </label>
+    <button class="btn" style="background: #ff48b0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 6l9 7 9-7"/></svg>Send me a link</button>
+    <p style="margin: 0; padding: 10px 12px; background: #ffe800; font-size: 14px; line-height: 1.4; font-weight: 500"><b>Used Facebook before?</b> Enter your Facebook email above to get a sign-in link and keep your saved timers.</p>
+  </div>
+  <div style="margin-top: auto; border-top: 3px solid #1b1b3a; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+    <button class="btn" style="background: #1b1b3a; color: #f3eee2">Guest mode</button>
+    <span style="font-size: 14px; font-weight: 500">Guests cannot upload images or share timers across devices.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

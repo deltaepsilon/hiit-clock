@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer builder — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}
+.ib{width:52px;border:0;background:transparent;display:grid;place-items:center;color:#1b1b3a}
+.in{border:0;border-bottom:3px solid #1b1b3a;background:transparent;padding:6px 0;font:inherit;font-size:18px;font-weight:700;color:#1b1b3a;resize:none;width:100%;box-sizing:border-box;outline:none}
+.ab{border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;height:60px;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:20px;color:#1b1b3a}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 56px">
+    <a class="ib" href="#" aria-label="Back" style="border-right: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="an" style="flex: 1; display: flex; align-items: center; padding: 0 12px; font-size: 28px">NEW EVENT</span>
+    <button class="ib" aria-label="Account" style="border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div style="padding: 14px; display: flex; flex-direction: column; gap: 14px">
+    <label class="sm" style="display: flex; flex-direction: column; gap: 2px">Name *<input class="in" placeholder="Workout name"></label>
+    <label class="sm" style="display: flex; flex-direction: column; gap: 2px">Description · markdown<textarea class="in" rows="2" placeholder="Cues, notes, links" style="font-size: 15px; font-weight: 500"></textarea></label>
+    <div style="display: flex; gap: 12px; align-items: stretch">
+      <div style="width: 124px; height: 124px; border: 3px dashed #1b1b3a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 8px; box-sizing: border-box; background-image: repeating-linear-gradient(45deg, transparent 0 8px, rgba(255,72,176,.18) 8px 10px)">
+        <span class="sm"><a href="#" style="text-decoration: underline">Log in with Google</a> to upload</span>
+      </div>
+      <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px">
+        <span class="sm">Cover image</span>
+        <label class="cd" style="display: flex; align-items: center; gap: 10px; font-size: 18px"><input type="checkbox" style="width: 22px; height: 22px; accent-color: #ff48b0">Publicly searchable</label>
+      </div>
+    </div>
+  </div>
+  <div style="padding: 8px 14px; background: #1b1b3a; color: #f3eee2; display: flex; justify-content: space-between; align-items: baseline"><span class="an" style="font-size: 22px">PERIODS</span><span class="sm">Tap to edit</span></div>
+  <div style="display: flex; border-bottom: 3px solid #1b1b3a; position: relative">
+    <button style="flex: 1; display: flex; align-items: center; gap: 14px; height: 62px; border: 0; background: #ffe800; padding: 0 14px; text-align: left; color: #1b1b3a">
+      <span class="an" style="font-size: 28px">0:10</span><span class="cd" style="font-size: 20px">Prepare</span>
+    </button>
+    <button aria-label="Add period below" style="width: 62px; border: 0; border-left: 3px solid #1b1b3a; background: #ff48b0; display: grid; place-items: center; color: #1b1b3a"><svg class="i" viewBox="0 0 24 24" style="width: 26px; height: 26px; stroke-width: 3" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <span class="sm" style="align-self: flex-end; margin: 8px 14px 0">↑ Add a period</span>
+  <div style="margin-top: auto">
+    <div class="cd" style="padding: 8px 14px; background: #ff48b0; font-size: 16px; border-top: 3px solid #1b1b3a">✕ At least one period is required</div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 3px solid #1b1b3a">
+      <button class="ab">Delete</button>
+      <button class="ab" style="border-left: 3px solid #1b1b3a">Select</button>
+      <button class="ab" disabled style="border-left: 3px solid #1b1b3a; color: #8c8a9c; cursor: not-allowed; background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgba(27,27,58,.08) 6px 8px)">Save</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

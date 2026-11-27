@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support — Instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.k{background:#f3f3f0;border:0;border-radius:6px;box-shadow:0 2px 0 #a9a9a4;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#2a2a28}
+.lb{font-size:10px;color:#4a4a47;letter-spacing:.04em}
+.scr{background:#121212;border-radius:10px;box-shadow:inset 0 0 0 3px #2a2a28;color:#efefe9}
+.dot{font-family:'Doto',monospace;font-weight:900}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:26px;padding:0 6px;background:#f3f3f0;border-radius:4px;box-shadow:0 2px 0 #a9a9a4;font-size:11px;font-weight:600}
+.sr{display:flex;align-items:center;gap:12px;font-size:12px;padding:8px 0;border-bottom:1px solid #c3c3be}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #d7d7d3; font-family: 'IBM Plex Mono', monospace; color: #2a2a28; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+  <div class="lb" style="display: flex; justify-content: space-between"><span>hiit clock</span><span>help</span></div>
+  <div style="display: flex; gap: 10px">
+    <a class="k" href="#" aria-label="Back" style="width: 52px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="scr" style="flex: 1; display: grid; place-items: center"><span class="dot" style="font-size: 24px">SUPPORT</span></div>
+    <button class="k" aria-label="Account" style="width: 52px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div style="background: #e7e7e3; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; line-height: 1.55">
+    <span>Send an email to chris@hiitclock.com if you have any questions, suggestions or problems.</span>
+    <span>— Chris Esplin, HIITClock.com</span>
+    <a class="k" href="mailto:chris@hiitclock.com" style="font-size: 12px; font-weight: 600; background: #ff4f00; box-shadow: 0 3px 0 #b33700; color: #121212"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 6l9 7 9-7"/></svg>email chris</a>
+  </div>
+  <div class="lb">player controls</div>
+  <div style="display: flex; flex-direction: column">
+    <div class="sr"><span class="kbd">space</span><span style="flex: 1">play / pause</span></div>
+    <div class="sr"><span class="kbd">←</span><span class="kbd">→</span><span style="flex: 1">previous / next period</span></div>
+    <div class="sr"><span class="kbd">swipe</span><span style="flex: 1">skip back / forward</span></div>
+    <div class="sr"><span class="kbd">hold</span><span style="flex: 1">long-press play to reset</span></div>
+    <div class="sr"><span class="kbd">tap</span><span style="flex: 1">tap the readout to change mode</span></div>
+  </div>
+  <div class="lb">install</div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 11px; line-height: 1.5">
+    <div style="background: #e7e7e3; border-radius: 6px; padding: 10px"><b>android</b><br>Chrome menu → Add to Home screen</div>
+    <div style="background: #e7e7e3; border-radius: 6px; padding: 10px"><b>ios</b><br>Safari share → Add to Home Screen</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer builder — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.in{border:1.5px solid #151515;border-radius:8px;padding:11px 12px;font:inherit;font-size:15px;font-weight:500;background:#fff;resize:none;box-sizing:border-box;width:100%}
+.lbl{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:14px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="flex: 1; font-weight: 800; font-size: 24px">New timer</span>
+    <button class="b" aria-label="Account" style="width: 44px; border-radius: 50%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <label class="lbl">Name<input class="in" placeholder="Give it a name"></label>
+  <label class="lbl">Description <span class="m" style="font-size: 11px; font-weight: 500; color: #555; margin-top: -4px">markdown welcome</span><textarea class="in" rows="2" placeholder="Cues, notes, links…"></textarea></label>
+  <div style="display: flex; gap: 12px">
+    <div style="width: 120px; height: 120px; border: 1.5px dashed #151515; border-radius: 10px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: 13px; padding: 8px; box-sizing: border-box">
+      <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><g fill="none" stroke="#151515" stroke-width="2.2" stroke-linejoin="round"><rect x="2" y="6" width="36" height="26" rx="4" fill="#dfe3ff"/><path d="M14 6l3-4h6l3 4"/><circle cx="20" cy="19" r="7" fill="#fff"/></g></svg>
+      <span><a href="#" style="text-decoration: underline; font-weight: 700">Log in with Google</a> to upload</span>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px">
+      <span class="m" style="font-size: 11px; color: #555">COVER IMAGE</span>
+      <label style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px"><input type="checkbox" style="width: 22px; height: 22px; accent-color: #f54e00">Publicly searchable</label>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; justify-content: space-between"><span style="font-weight: 800; font-size: 18px">Periods</span><span class="m" style="font-size: 11px; color: #555">tap one to edit</span></div>
+  <div style="display: flex; gap: 10px; position: relative">
+    <button style="flex: 1; display: flex; align-items: center; gap: 12px; height: 56px; border: 1.5px solid #151515; border-radius: 10px; background: #f7a501; box-shadow: 3px 3px 0 #151515; padding: 0 14px; text-align: left; font: inherit">
+      <span class="m" style="font-weight: 700; font-size: 18px">0:10</span><span style="font-weight: 700; font-size: 16px">Prepare</span>
+    </button>
+    <button class="b" aria-label="Add period below" style="width: 56px; height: 56px; border-radius: 10px; background: #fff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <span style="position: absolute; right: 12px; top: 62px; background: #151515; color: #fff; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px; transform: rotate(-2deg)">↑ Add your first round here</span>
+  </div>
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+    <span style="align-self: flex-start; background: #ffe1dc; border: 1.5px solid #c42a12; color: #9a1c08; border-radius: 8px; padding: 6px 10px; font-size: 14px; font-weight: 700">At least one period is required</span>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <button class="b" style="height: 52px; font-size: 15px; color: #9a1c08"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete</button>
+      <button class="b" style="height: 52px; font-size: 15px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Select</button>
+      <button class="b" disabled style="height: 52px; font-size: 15px; background: #dcddd6; color: #6b6b66; box-shadow: none; border-style: dashed; cursor: not-allowed">Save</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

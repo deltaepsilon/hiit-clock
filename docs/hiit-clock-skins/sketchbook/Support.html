@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:4px 4px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.sq{width:10px;height:10px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:28px;padding:0 7px;border:1.5px solid #151515;border-radius:6px;box-shadow:0 2px 0 #151515;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;background:#fff}
+.sr{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:48px;border-bottom:1px dashed #999;font-size:15px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="flex: 1; font-weight: 800; font-size: 24px">Support</span>
+    <button class="b" aria-label="Account" style="width: 44px; border-radius: 50%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div class="w">
+    <div class="tb" style="background: #f7a501"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">letter_from_chris.txt</span></div>
+    <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45">
+      <span>Send an email to <b>chris@hiitclock.com</b> if you have any questions, suggestions or problems.</span>
+      <span style="font-weight: 700">— Chris Esplin, HIITClock.com</span>
+      <a class="b" href="mailto:chris@hiitclock.com" style="background: #f54e00; color: #fff; box-shadow: 3px 3px 0 #151515"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email Chris</a>
+    </div>
+  </div>
+  <div class="w">
+    <div class="tb" style="background: #dfe3ff"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">shortcuts.md</span></div>
+    <div class="sr"><span class="kb">Space</span><span style="flex: 1; margin-left: 6px">Play / pause</span></div>
+    <div class="sr"><span class="kb">←</span><span class="kb">→</span><span style="flex: 1; margin-left: 6px">Previous / next period</span></div>
+    <div class="sr"><span class="kb">Swipe</span><span style="flex: 1; margin-left: 6px">Skip back / forward</span></div>
+    <div class="sr"><span class="kb">Hold</span><span style="flex: 1; margin-left: 6px">Long-press play to reset</span></div>
+    <div class="sr" style="border-bottom: 0"><span class="kb">Tap</span><span style="flex: 1; margin-left: 6px">Tap the clock to switch view</span></div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 14px; line-height: 1.4">
+    <div style="background: #fff; border: 1.5px solid #151515; border-radius: 8px; padding: 10px; transform: rotate(-1deg)"><b>Android</b><br>Chrome menu → Add to Home screen</div>
+    <div style="background: #fff; border: 1.5px solid #151515; border-radius: 8px; padding: 10px; transform: rotate(1deg)"><b>iPhone</b><br>Safari share → Add to Home Screen</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

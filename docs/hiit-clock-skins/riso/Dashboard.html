@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}
+.ib{width:52px;border:0;background:transparent;display:grid;place-items:center;color:#1b1b3a}
+.cr{display:flex;align-items:center;gap:12px;padding:0 14px;min-height:46px;border-bottom:1.5px solid #1b1b3a;font-size:16px;font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; flex-direction: column; overflow: hidden; position: relative">
+  <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 56px">
+    <a class="ib" href="#" aria-label="Home" style="border-right: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="an" style="flex: 1; display: flex; align-items: center; padding: 0 12px; font-size: 28px">DASHBOARD</span>
+    <button class="ib" aria-label="Account menu" style="border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <label style="display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 0 0 14px; border-bottom: 3px solid #1b1b3a">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+    <input placeholder="SEARCH" aria-label="Search timers" style="flex: 1; border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 16px; letter-spacing: 0.06em; outline: none; color: #1b1b3a">
+    <button class="ib" aria-label="Clear search" style="height: 100%; border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </label>
+  <div class="sm" style="padding: 10px 14px; display: flex; justify-content: space-between; border-bottom: 3px solid #1b1b3a"><span>Results · recent public</span><span>H:MM:SS</span></div>
+  <sc-for list="{{comm}}" as="r" hint-placeholder-count="13">
+    <a class="cr" href="#"><span class="an" style="width: 68px; font-size: 18px">{{r.d}}</span><span style="flex: 1">{{r.n}}</span><svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </sc-for>
+  <button aria-label="Create timer" style="position: absolute; right: 16px; bottom: 20px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #1b1b3a; background: #ff48b0; display: grid; place-items: center; color: #1b1b3a"><svg class="i" viewBox="0 0 24 24" style="width: 34px; height: 34px; stroke-width: 3" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const comm = [['24:46', 'Tabata 40/20'], ['04:10', 'Powershed hiit'], ['37:27', 'MotionPLaylist'], ['07:30', 'Guitar 3'], ['18:35', 'H&F Partner Circuit'], ['32:30', 'Glutes amnesia'], ['17:20:45', 'Travian Farming 1:1'], ['43:00', 'Sydney Hyrox strength'], ['33:20', '30 straight gym adam'], ['59:50', 'Margaret New HIIT Timer'], ['05:00', '60 no rest Warmup'], ['06:00', 'Bozman - S5 - Round 1'], ['56:20', 'CHICKEN SATURDAY'], ['08:45', 'GYMAD'], ['09:10', '8 min ab shredder']];
+    return { comm: comm.map((x) => ({ d: x[0], n: x[1] })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,0 @@
-{
-  "search.exclude": {
-    "**/.next": true,
-    "**/out": true
-  }
-}

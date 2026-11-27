@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root,
+[data-skin="classic"] {
+  --skin-bg: #3d3b3c;
+  --skin-surface: #2a3c4f;
+  --skin-surface-alt: #011627;
+  --skin-ink: #ffffff;
+  --skin-ink-muted: #d4d4d4;
+  --skin-accent: #df2935;
+  --skin-accent-ink: #ffffff;
+  --skin-border: rgba(255, 255, 255, 0.18);
+  --skin-shadow: none;
+  --skin-radius: 4px;
+  --skin-font-display: var(--font-oswald), Arial, Helvetica, sans-serif;
+  --skin-font-body: var(--font-ibm-plex-mono), monospace;
+  --skin-font-mono: var(--font-ibm-plex-mono), monospace;
+  --skin-prepare: #333333;
+  --skin-rest: #4f4f4f;
+  --skin-cycle-0: #ff5400;
+  --skin-cycle-1: #f00081;
+  --skin-cycle-2: #ffbd00;
+  --skin-cycle-3: #109648;
+  --skin-cycle-4: #1d4e89;
+  --skin-cycle-5: #d15eff;
+}
+
+[data-skin="instrument"] {
+  --skin-bg: #d7d7d3;
+  --skin-surface: #f3f3f0;
+  --skin-surface-alt: #121212;
+  --skin-ink: #2a2a28;
+  --skin-ink-muted: #4a4a47;
+  --skin-accent: #ff4f00;
+  --skin-accent-ink: #121212;
+  --skin-border: #a9a9a4;
+  --skin-shadow: 0 2px 0 #a9a9a4;
+  --skin-radius: 6px;
+  --skin-font-display: var(--font-doto), monospace;
+  --skin-font-body: var(--font-ibm-plex-mono), monospace;
+  --skin-font-mono: var(--font-ibm-plex-mono), monospace;
+  --skin-prepare: #6b6b66;
+  --skin-rest: #4a4a47;
+  --skin-cycle-0: #ff4f00;
+  --skin-cycle-1: #f5c400;
+  --skin-cycle-2: #2fae66;
+  --skin-cycle-3: #2f6fd6;
+  --skin-cycle-4: #b07cff;
+  --skin-cycle-5: #ff5fa2;
+}
+
+[data-skin="sketchbook"] {
+  --skin-bg: #eeefe9;
+  --skin-surface: #ffffff;
+  --skin-surface-alt: #f7a501;
+  --skin-ink: #151515;
+  --skin-ink-muted: #555555;
+  --skin-accent: #f54e00;
+  --skin-accent-ink: #ffffff;
+  --skin-border: #151515;
+  --skin-shadow: 4px 4px 0 #151515;
+  --skin-radius: 10px;
+  --skin-font-display: var(--font-bricolage), sans-serif;
+  --skin-font-body: var(--font-bricolage), sans-serif;
+  --skin-font-mono: var(--font-jetbrains-mono), monospace;
+  --skin-prepare: #b9bbb3;
+  --skin-rest: #b9bbb3;
+  --skin-cycle-0: #f54e00;
+  --skin-cycle-1: #f7a501;
+  --skin-cycle-2: #30a46c;
+  --skin-cycle-3: #1d4aff;
+  --skin-cycle-4: #9b5cff;
+  --skin-cycle-5: #e8407a;
+}
+
+[data-skin="riso"] {
+  --skin-bg: #f3eee2;
+  --skin-surface: #f3eee2;
+  --skin-surface-alt: #1b1b3a;
+  --skin-ink: #1b1b3a;
+  --skin-ink-muted: #3d3d66;
+  --skin-accent: #ff48b0;
+  --skin-accent-ink: #1b1b3a;
+  --skin-border: #1b1b3a;
+  --skin-shadow: none;
+  --skin-radius: 0px;
+  --skin-font-display: var(--font-anton), sans-serif;
+  --skin-font-body: var(--font-archivo), sans-serif;
+  --skin-font-mono: var(--font-ibm-plex-mono), monospace;
+  --skin-prepare: #1b1b3a;
+  --skin-rest: #e2dccd;
+  --skin-cycle-0: #ff48b0;
+  --skin-cycle-1: #ffe800;
+  --skin-cycle-2: #00a95c;
+  --skin-cycle-3: #0078bf;
+  --skin-cycle-4: #765ba7;
+  --skin-cycle-5: #ff6c2f;
+}
+
+html,
+body {
+  background-color: var(--skin-bg);
+  color: var(--skin-ink);
+  font-family: var(--skin-font-body);
+  min-height: 100vh;
+  margin: 0;
+}

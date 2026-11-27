@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player desktop — Instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.k{background:#f3f3f0;border:0;border-radius:6px;box-shadow:0 2px 0 #a9a9a4;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#2a2a28}
+.lb{font-size:11px;color:#4a4a47;letter-spacing:.04em}
+.scr{background:#121212;border-radius:12px;box-shadow:inset 0 0 0 3px #2a2a28;color:#efefe9}
+.dot{font-family:'Doto',monospace;font-weight:900}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.q{display:flex;align-items:center;gap:12px;background:#e7e7e3;border-radius:6px;padding:12px;font-size:14px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #d7d7d3; font-family: 'IBM Plex Mono', monospace; color: #2a2a28; padding: 24px; display: flex; gap: 24px">
+  <div style="width: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><button aria-label="Previous period" style="width: 76px; height: 76px; border-radius: 50%; border: 0; background: #2a2a28; box-shadow: 0 3px 0 #0d0d0c; display: grid; place-items: center; color: #efefe9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button><span class="lb">prev / −10</span></div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><button aria-label="Pause" style="width: 112px; height: 112px; border-radius: 50%; border: 0; background: #ff4f00; box-shadow: 0 4px 0 #b33700, inset 0 0 0 8px rgba(255,255,255,0.12); display: grid; place-items: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="#121212" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button><span class="lb">space</span></div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><button aria-label="Next period" style="width: 76px; height: 76px; border-radius: 50%; border: 0; background: #2a2a28; box-shadow: 0 3px 0 #0d0d0c; display: grid; place-items: center; color: #efefe9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button><span class="lb">next / +10</span></div>
+  </div>
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+    <div style="display: flex; gap: 12px; align-items: center">
+      <a class="k" href="#" aria-label="Back" style="width: 56px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <span style="flex: 1; font-weight: 600; font-size: 15px">tabata 20/40 <span class="lb">· cyc 03/21 · 02:46 / 20:10</span></span>
+      <button class="k" aria-label="Media session" style="width: 56px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg></button>
+      <button class="k" aria-label="Share" style="width: 56px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg></button>
+    </div>
+    <div class="scr" style="flex: 1; padding: 22px 26px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; gap: 3px; height: 22px">
+        <sc-for list="{{segs}}" as="s" hint-placeholder-count="21"><div style="flex: 1; background: {{s.bg}}; opacity: {{s.op}}; border-radius: 2px"></div></sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 14px"><div style="flex: 1; height: 6px; background: #2e2e2c; border-radius: 3px; overflow: hidden"><div style="width: 30%; height: 100%; background: #f5c400"></div></div><span style="font-size: 13px; color: #9a9a94">:54</span></div>
+      <div style="flex: 1; display: grid; place-items: center"><span class="dot" style="font-size: 230px; line-height: 0.85; color: #ff4f00">00:14</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="dot" style="font-size: 56px">WORK</span><span style="font-size: 14px; color: #9a9a94">round 3</span></div>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; font-size: 12px; text-align: center">
+        <span style="background: #efefe9; color: #121212; border-radius: 3px; padding: 4px 0">countdown</span><span style="color: #8a8a84; padding: 4px 0">period</span><span style="color: #8a8a84; padding: 4px 0">cycle</span><span style="color: #8a8a84; padding: 4px 0">time</span><span style="color: #8a8a84; padding: 4px 0">description</span><span style="color: #8a8a84; padding: 4px 0">image</span>
+      </div>
+    </div>
+  </div>
+  <div style="width: 280px; display: flex; flex-direction: column; gap: 8px; padding-top: 60px">
+    <div class="lb" style="display: flex; justify-content: space-between"><span>queue</span><span>tr / min / sec</span></div>
+    <div class="q" style="background: #121212; color: #efefe9"><span style="width: 28px; height: 28px; border-radius: 50%; background: #2fae66; display: grid; place-items: center; font-size: 11px; color: #121212; font-weight: 600">03</span><span style="flex: 1">round 3 · now</span><span>00:14</span></div>
+    <div class="q"><span style="width: 28px; height: 28px; border-radius: 50%; background: #2fae66; display: grid; place-items: center; font-size: 11px; font-weight: 600">03</span><span style="flex: 1">rest</span><span>00:40</span></div>
+    <div class="q"><span style="width: 28px; height: 28px; border-radius: 50%; background: #2f6fd6; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff">04</span><span style="flex: 1">round 4</span><span>00:20</span></div>
+    <div class="q"><span style="width: 28px; height: 28px; border-radius: 50%; background: #2f6fd6; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff">04</span><span style="flex: 1">rest</span><span>00:40</span></div>
+    <div style="margin-top: auto" aria-hidden="true"><div style="height: 40px; background-image: radial-gradient(#8f8f8a 1.4px, transparent 1.6px); background-size: 8px 8px"></div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#ff4f00', '#f5c400', '#2fae66', '#2f6fd6', '#b07cff', '#ff5fa2'];
+    const segs = [];
+    for (let i = 0; i < 21; i++) segs.push({ bg: i === 0 ? '#6b6b66' : pal[(i - 1) % 6], op: i < 3 ? 1 : (i === 3 ? 0.85 : 0.28) });
+    return { segs };
+  }
+}
+</script>
+</body>
+</html>

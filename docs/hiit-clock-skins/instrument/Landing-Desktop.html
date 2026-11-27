@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Landing desktop — Instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.k{background:#f3f3f0;border:0;border-radius:6px;box-shadow:0 2px 0 #a9a9a4;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;color:#2a2a28}
+.lb{font-size:11px;color:#4a4a47;letter-spacing:.04em}
+.scr{background:#121212;border-radius:10px;box-shadow:inset 0 0 0 3px #2a2a28;color:#efefe9}
+.dot{font-family:'Doto',monospace;font-weight:900}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #d7d7d3; font-family: 'IBM Plex Mono', monospace; color: #2a2a28; padding: 28px 40px; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a class="k" href="#" style="padding: 0 18px; font-size: 13px; font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>login</a>
+    <span class="lb">hiit clock · hc–20 interval unit · v2</span>
+    <span class="lb" style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #ff4f00"></span>ready</span>
+  </div>
+  <div class="scr" style="height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+    <span class="dot" style="font-size: 150px; line-height: 0.9; color: #ff4f00; letter-spacing: 0.02em">HIIT CLOCK</span>
+    <span style="font-size: 12px; color: #9a9a94">interval timer for work / rest / repeat</span>
+  </div>
+  <div style="display: flex; gap: 16px; align-items: center">
+    <a class="k" href="#" style="flex: 1; height: 64px; background: #ff4f00; box-shadow: 0 3px 0 #b33700; color: #121212; font-size: 16px; font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>create a timer</a>
+  </div>
+  <div style="display: flex; justify-content: space-between" class="lb"><span>browse popular timers</span><span>ch 01–08</span></div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+    <sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+      <a class="k" href="#" style="height: 76px; justify-content: flex-start; padding: 0 16px; gap: 14px">
+        <span style="width: 30px; height: 30px; border-radius: 50%; background: {{c.color}}; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #121212">{{c.n}}</span>
+        <span style="flex: 1; text-align: left; font-size: 15px; font-weight: 500">{{c.name}}</span>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </sc-for>
+  </div>
+  <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center">
+    <div aria-hidden="true" style="width: 260px; height: 28px; background-image: radial-gradient(#8f8f8a 1.4px, transparent 1.6px); background-size: 8px 8px"></div>
+    <span class="lb">scroll ↓ for features · policies</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#ff4f00', '#f5c400', '#2fae66', '#2f6fd6', '#b07cff', '#ff5fa2'];
+    const names = ['kettlebell', 'flexibility', 'fitness blender', 'crossfit', 'powerlifting', 'stronglifts', 'tabata', 'custom'];
+    return { cats: names.map((name, i) => ({ name, n: '0' + (i + 1), color: pal[i % 6] })) };
+  }
+}
+</script>
+</body>
+</html>

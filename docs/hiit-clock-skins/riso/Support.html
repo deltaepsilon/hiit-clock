@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}
+.ib{width:52px;border:0;background:transparent;display:grid;place-items:center;color:#1b1b3a}
+.sh{padding:8px 14px;background:#1b1b3a;color:#f3eee2;display:flex;justify-content:space-between;align-items:baseline}
+.kr{display:flex;align-items:center;gap:12px;padding:0 14px;min-height:50px;border-bottom:1.5px solid #1b1b3a;font-size:15px;font-weight:500}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:28px;padding:0 6px;border:2.5px solid #1b1b3a;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:14px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 56px">
+    <a class="ib" href="#" aria-label="Back" style="border-right: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="an" style="flex: 1; display: flex; align-items: center; padding: 0 12px; font-size: 28px">SUPPORT</span>
+    <button class="ib" aria-label="Account" style="border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; font-weight: 500">
+    <span>Send an email to <b>chris@hiitclock.com</b> if you have any questions, suggestions or problems.</span>
+    <span class="cd" style="font-size: 18px">— Chris Esplin, HIITClock.com</span>
+    <a href="mailto:chris@hiitclock.com" class="cd" style="height: 54px; border: 3px solid #1b1b3a; background: #ff48b0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 6l9 7 9-7"/></svg>Email Chris</a>
+  </div>
+  <div class="sh"><span class="an" style="font-size: 20px">RACE RULES</span><span class="sm">Controls</span></div>
+  <div class="kr"><span class="kb">Space</span><span>Play / pause</span></div>
+  <div class="kr"><span class="kb">←</span><span class="kb">→</span><span>Previous / next period</span></div>
+  <div class="kr"><span class="kb">Swipe</span><span>Skip back / forward</span></div>
+  <div class="kr"><span class="kb">Hold</span><span>Long-press play to reset</span></div>
+  <div class="kr"><span class="kb">Tap</span><span>Tap the clock to switch view</span></div>
+  <div class="sh"><span class="an" style="font-size: 20px">INSTALL</span><span class="sm">Homescreen</span></div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 14px; line-height: 1.4; font-weight: 500">
+    <div style="padding: 12px 14px; border-right: 1.5px solid #1b1b3a"><span class="cd" style="font-size: 18px">Android</span><br>Chrome menu → Add to Home screen</div>
+    <div style="padding: 12px 14px"><span class="cd" style="font-size: 18px">iPhone</span><br>Safari share → Add to Home Screen</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

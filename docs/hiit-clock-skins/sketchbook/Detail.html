@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer detail — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pr{display:flex;justify-content:space-between;align-items:center;padding:0 12px;height:38px;font-size:15px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2100px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 16px; position: relative">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="flex: 1; font-weight: 800; font-size: 24px">Tabata 20/40</span>
+    <button class="b" aria-label="Sound settings" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg></button>
+  </div>
+  <div style="display: flex; gap: 12px">
+    <div style="flex: 1; border: 1.5px solid #151515; border-radius: 10px; background: #fff; box-shadow: 3px 3px 0 #151515; padding: 10px 12px"><span class="m" style="font-size: 11px; color: #555">TOTAL</span><div style="font-weight: 800; font-size: 40px; line-height: 1">20:10</div></div>
+    <div style="flex: 1; border: 1.5px solid #151515; border-radius: 10px; background: #f7a501; box-shadow: 3px 3px 0 #151515; padding: 10px 12px; transform: rotate(1.5deg)"><span class="m" style="font-size: 11px">CYCLES</span><div style="font-weight: 800; font-size: 40px; line-height: 1">21</div></div>
+  </div>
+  <div style="display: flex; gap: 10px">
+    <a class="b" href="#" style="flex: 1; height: 60px; background: #f54e00; color: #fff; font-size: 20px; box-shadow: 4px 4px 0 #151515"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z" fill="#fff"/></svg>Start</a>
+    <button class="b" aria-label="Share" style="width: 60px; height: 60px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button>
+    <button class="b" aria-label="Copy to my timers" style="width: 60px; height: 60px; background: #dfe3ff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; border: 1.5px solid #151515; border-radius: 10px; background: #fff; overflow: hidden">
+      <span style="width: 46px; display: grid; place-items: center; background: #b9bbb3; border-right: 1.5px solid #151515; font-weight: 800; font-size: 20px">0</span>
+      <div class="pr" style="flex: 1"><span style="font-weight: 700">Prepare</span><span class="m">0:10</span></div>
+    </div>
+    <sc-for list="{{cycles}}" as="c" hint-placeholder-count="20">
+      <div style="display: flex; border: 1.5px solid #151515; border-radius: 10px; background: #fff; overflow: hidden">
+        <span style="width: 46px; display: grid; place-items: center; background: {{c.color}}; color: {{c.fg}}; border-right: 1.5px solid #151515; font-weight: 800; font-size: 20px">{{c.n}}</span>
+        <div style="flex: 1">
+          <div class="pr" style="font-weight: 700"><span>{{c.name}}</span><span class="m">0:20</span></div>
+          <div class="pr" style="border-top: 1px dashed #999; color: #444"><span>Rest</span><span class="m">0:40</span></div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#f54e00', '#f7a501', '#30a46c', '#1d4aff', '#9b5cff', '#e8407a'];
+    const fg = ['#151515', '#151515', '#151515', '#ffffff', '#151515', '#151515'];
+    const cycles = [];
+    for (let i = 1; i <= 20; i++) cycles.push({ n: i, name: 'Round ' + i, color: pal[(i - 1) % 6], fg: fg[(i - 1) % 6] });
+    return { cycles };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Login — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;color:#151515;font-weight:700}
+.w{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:4px 4px 0 #151515;overflow:hidden}
+.tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1.5px solid #151515;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.sq{width:10px;height:10px;border:1.5px solid #151515;border-radius:3px;background:#fff}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px; display: flex; flex-direction: column; gap: 18px">
+  <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div style="display: flex; align-items: center; gap: 14px">
+    <svg width="92" height="105" viewBox="0 0 132 150" role="img" aria-label="Stopwatch mascot waving">
+      <g fill="none" stroke="#151515" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M44 118 L34 140 M86 118 L98 140"/><path d="M26 140 h16 M90 140 h16"/><path d="M28 80 L12 96 M104 74 L122 46 M122 46 l-6 -8 M122 46 l8 -4"/>
+        <rect x="58" y="14" width="16" height="10" rx="2" fill="#f7a501"/><path d="M66 14 v-6 M58 8 h16"/>
+        <circle cx="66" cy="78" r="46" fill="#fff"/><path d="M24 60 Q66 44 108 60" stroke="#1d4aff" stroke-width="7"/>
+        <circle cx="52" cy="76" r="4" fill="#151515"/><path d="M76 76 h8"/><path d="M54 94 Q66 104 78 94"/>
+      </g>
+    </svg>
+    <div><h1 style="margin: 0; font-weight: 800; font-size: 34px; line-height: 1">Welcome back</h1><span style="font-size: 15px">Sign in to save and share your timers.</span></div>
+  </div>
+  <div class="w">
+    <div class="tb" style="background: #f7a501"><span class="sq"></span><span class="sq"></span><span style="margin-left: 4px">login.exe</span></div>
+    <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <button class="b" style="height: 52px; font-size: 16px"><span style="width: 26px; height: 26px; border: 1.5px solid #151515; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800">G</span>Continue with Google</button>
+      <div class="m" style="display: flex; align-items: center; gap: 10px; font-size: 11px; color: #555"><div style="flex: 1; border-top: 1.5px dashed #999"></div>or get a link<div style="flex: 1; border-top: 1.5px dashed #999"></div></div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Email
+        <input type="email" placeholder="you@example.com" style="height: 48px; border: 1.5px solid #151515; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 500">
+      </label>
+      <button class="b" style="height: 52px; background: #f54e00; color: #fff; font-size: 16px; box-shadow: 3px 3px 0 #151515"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email me a sign-in link</button>
+      <p style="margin: 0; background: #fff6d9; border: 1.5px solid #151515; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.4; transform: rotate(-0.6deg)"><b>Used Facebook before?</b> Enter your Facebook email above to get a sign-in link and keep your saved timers.</p>
+    </div>
+  </div>
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+    <button class="b" style="height: 52px; background: #151515; color: #fff; font-size: 16px">Continue as guest</button>
+    <span style="font-size: 14px">Guests cannot upload images or share timers across devices.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

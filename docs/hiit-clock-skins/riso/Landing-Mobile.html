@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Landing mobile — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}
+.fig{height:160px;margin:0 14px;border:3px solid #1b1b3a;display:grid;place-items:center;background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(0,120,191,.18) 8px 10px)}
+.sec{border-top:3px solid #1b1b3a;padding:16px 0 18px;display:flex;flex-direction:column;gap:10px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 3450px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 54px">
+    <a href="#" class="cd" style="display: flex; align-items: center; gap: 8px; padding: 0 16px; border-right: 3px solid #1b1b3a; font-size: 18px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Login</a>
+    <span class="sm" style="flex: 1; display: flex; align-items: center; justify-content: flex-end; padding: 0 14px">Interval timer · No. 002</span>
+  </div>
+  <div style="position: relative; height: 230px; margin: 12px 14px 0">
+    <span aria-hidden="true" class="an" style="position: absolute; left: 0; top: 0; font-size: 116px; line-height: 0.88; color: #0078bf; mix-blend-mode: multiply">HIIT<br>CLOCK</span>
+    <h1 class="an" style="margin: 0; position: absolute; left: 5px; top: 4px; font-size: 116px; line-height: 0.88; color: #ff48b0; mix-blend-mode: multiply">HIIT<br>CLOCK</h1>
+  </div>
+  <a href="#" class="cd" style="margin: 6px 14px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; height: 60px; background: #ff48b0; border: 3px solid #1b1b3a; font-size: 24px"><svg class="i" viewBox="0 0 24 24" style="stroke-width: 3" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create a timer</a>
+  <div style="padding: 10px 14px; border-top: 3px solid #1b1b3a; border-bottom: 3px solid #1b1b3a; display: flex; justify-content: space-between; align-items: baseline"><span class="cd" style="font-size: 22px">Browse popular timers</span><span class="sm">8</span></div>
+  <sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 52px; border-bottom: 1.5px solid #1b1b3a">
+      <span class="an" style="font-size: 20px; width: 30px; color: {{c.color}}">{{c.n}}</span><span class="cd" style="flex: 1; font-size: 22px">{{c.name}}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </sc-for>
+  <div style="margin: 18px 14px; height: 200px; border: 3px solid #1b1b3a; background: #1b1b3a; display: grid; place-items: center; position: relative">
+    <span style="width: 70px; height: 70px; border-radius: 50%; background: #ff48b0; display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#1b1b3a"/></svg></span>
+    <span class="sm" style="position: absolute; left: 10px; bottom: 8px; color: #f3eee2">Intro · [VIDEO EMBED]</span>
+  </div>
+  <div class="sec">
+    <h2 class="cd" style="margin: 0 14px; font-size: 34px; line-height: 0.95">Where's the old HIIT Clock?</h2>
+    <div style="margin: 0 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.5; font-weight: 500">
+      <p style="margin: 0">You can find the original HIIT Clock at <a href="https://v1.hiitclock.com" style="text-decoration: underline; font-weight: 700">v1.hiitclock.com</a>.</p>
+      <p style="margin: 0">The original app isn't aging very well, so it was time for a full rewrite. The new app has slightly different functionality and a new look. You're welcome to use the old app as long as you like, but it's no longer supported.</p>
+      <p style="margin: 0">The upside is that I can maintain and add features to the new HIIT Clock!</p>
+      <div style="display: flex; align-items: center; gap: 12px"><div class="sm" style="width: 60px; height: 60px; border: 3px solid #1b1b3a; border-radius: 50%; display: grid; place-items: center; font-size: 9px">[PHOTO]</div><span style="font-weight: 900">Chris Esplin<br><span style="font-weight: 500; font-size: 13px">chris@hiitclock.com</span></span></div>
+    </div>
+  </div>
+  <sc-for list="{{feats}}" as="f" hint-placeholder-count="5">
+    <div class="sec">
+      <div style="margin: 0 14px; display: flex; align-items: baseline; gap: 10px"><span class="an" style="font-size: 40px; line-height: 1; color: {{f.c}}">{{f.n}}</span><h2 class="cd" style="margin: 0; font-size: 30px; line-height: 0.95">{{f.t}}</h2></div>
+      <p style="margin: 0 14px; font-size: 15px; line-height: 1.5; font-weight: 500; white-space: pre-line">{{f.b}}</p>
+      <div class="fig"><span class="sm">[App screenshot]</span></div>
+    </div>
+  </sc-for>
+  <a href="#" class="sm" style="border-top: 3px solid #1b1b3a; padding: 18px; text-align: center; text-decoration: underline">Policies</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3450}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#ff48b0', '#0078bf', '#00a95c', '#ff6c2f', '#765ba7', '#0078bf'];
+    const names = ['Kettlebell', 'Flexibility', 'Fitness Blender', 'CrossFit', 'Powerlifting', 'Stronglifts', 'Tabata', 'Custom'];
+    const feats = [
+      ['Optimized for phones', 'I designed HIIT Clock for phones.\nInstall HIIT Clock to your homescreen for Android.\nNavigate to HIITClock.com in Safari on iOS.'],
+      ['Audio-only mode', 'Out for a run? Turn on audio cues and run HIIT Clock on your phone in your pocket.'],
+      ['Quickstart workouts', "I've seeded the database with common intervals and workouts from the health and fitness community."],
+      ['Contribute to the community', 'Share your custom intervals with the HIIT Clock community.\nShare with a link, or make your workouts publicly searchable.'],
+      ['Custom intervals', 'Create and save your custom workouts.\nShare workouts with friends or clients.\nCopy and modify existing workouts.']
+    ];
+    return {
+      cats: names.map((name, i) => ({ name, n: '0' + (i + 1), color: pal[i % 6] })),
+      feats: feats.map((f, i) => ({ t: f[0], b: f[1], n: '0' + (i + 1), c: pal[i % 6] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

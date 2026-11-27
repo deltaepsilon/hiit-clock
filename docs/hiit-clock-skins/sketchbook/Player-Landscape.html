@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player landscape — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:10px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:#151515;font-weight:700}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.q{display:flex;align-items:center;gap:8px;padding:0 10px;height:38px;border-bottom:1px dashed #999;font-size:14px;font-weight:700}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 12px 14px; display: flex; gap: 14px">
+  <div style="width: 80px; display: flex; flex-direction: column; align-items: center; justify-content: space-between">
+    <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <button class="b" aria-label="Previous period" style="width: 56px; height: 56px"><svg width="20" height="20" viewBox="0 0 24 24" fill="#151515" aria-hidden="true"><rect x="4" y="5" width="3" height="14" rx="1"/><path d="M19 5v14L8 12z"/></svg></button>
+    <button class="b" aria-label="Pause" style="width: 76px; height: 76px; border-radius: 18px; background: #f54e00; box-shadow: 4px 4px 0 #151515"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    <button class="b" aria-label="Next period" style="width: 56px; height: 56px"><svg width="20" height="20" viewBox="0 0 24 24" fill="#151515" aria-hidden="true"><rect x="17" y="5" width="3" height="14" rx="1"/><path d="M5 5v14l11-7z"/></svg></button>
+  </div>
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-weight: 800; font-size: 20px">Tabata 20/40</span><span class="m" style="font-size: 11px; color: #555; flex: 1">cycle 3/21 · 2:46 / 20:10</span>
+      <button class="b" aria-label="Media session" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg></button>
+      <button class="b" aria-label="Share" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button>
+    </div>
+    <div style="display: flex; gap: 3px; height: 14px; border: 1.5px solid #151515; border-radius: 6px; padding: 3px; background: #fff"><sc-for list="{{segs}}" as="s" hint-placeholder-count="21"><div style="flex: 1; background: {{s.bg}}; opacity: {{s.op}}; border-radius: 2px"></div></sc-for></div>
+    <div style="flex: 1; display: flex; gap: 14px; min-height: 0">
+      <div style="flex: 1; border: 1.5px solid #151515; border-radius: 12px; background: #fff; box-shadow: 4px 4px 0 #151515; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px">
+        <span style="align-self: flex-start; background: #f54e00; color: #fff; border: 1.5px solid #151515; border-radius: 999px; padding: 2px 12px; font-weight: 800; font-size: 14px; transform: rotate(-3deg)">WORK · Round 3</span>
+        <span style="font-weight: 800; font-size: 130px; line-height: 0.9; letter-spacing: -0.05em">0:14</span>
+        <div style="height: 10px; width: 60%; border: 1.5px solid #151515; border-radius: 999px; background: #eeefe9; overflow: hidden"><div style="width: 30%; height: 100%; background: #1d4aff"></div></div>
+      </div>
+      <div style="width: 190px; border: 1.5px solid #151515; border-radius: 12px; background: #fff; box-shadow: 4px 4px 0 #151515; overflow: hidden">
+        <div class="m" style="padding: 6px 10px; border-bottom: 1.5px solid #151515; background: #dfe3ff; font-size: 11px; font-weight: 700">up_next.txt</div>
+        <div class="q"><span style="width: 22px; height: 22px; border: 1.5px solid #151515; border-radius: 5px; background: #b9bbb3"></span><span style="flex: 1">Rest</span><span class="m" style="font-size: 12px">0:40</span></div>
+        <div class="q"><span style="width: 22px; height: 22px; border: 1.5px solid #151515; border-radius: 5px; background: #1d4aff"></span><span style="flex: 1">Round 4</span><span class="m" style="font-size: 12px">0:20</span></div>
+        <div class="q" style="border-bottom: 0"><span style="width: 22px; height: 22px; border: 1.5px solid #151515; border-radius: 5px; background: #b9bbb3"></span><span style="flex: 1">Rest</span><span class="m" style="font-size: 12px">0:40</span></div>
+      </div>
+    </div>
+    <div class="m" style="display: flex; gap: 6px; font-size: 10px; font-weight: 700">
+      <span style="background: #151515; color: #fff; border: 1.5px solid #151515; border-radius: 999px; padding: 2px 9px">COUNT</span><span style="border: 1.5px solid #151515; border-radius: 999px; padding: 2px 9px">PERIOD</span><span style="border: 1.5px solid #151515; border-radius: 999px; padding: 2px 9px">CYCLE</span><span style="border: 1.5px solid #151515; border-radius: 999px; padding: 2px 9px">TIME</span><span style="border: 1.5px solid #151515; border-radius: 999px; padding: 2px 9px">NOTES</span><span style="border: 1.5px solid #151515; border-radius: 999px; padding: 2px 9px">IMAGE</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pal = ['#f54e00', '#f7a501', '#30a46c', '#1d4aff', '#9b5cff', '#e8407a'];
+    const segs = [];
+    for (let i = 0; i < 21; i++) segs.push({ bg: i === 0 ? '#b9bbb3' : pal[(i - 1) % 6], op: i < 3 ? 1 : (i === 3 ? 0.85 : 0.3) });
+    return { segs };
+  }
+}
+</script>
+</body>
+</html>

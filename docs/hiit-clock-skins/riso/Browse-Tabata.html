@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browse Tabata — Riso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Archivo:wdth,wght@75..125,500;75..125,700;75..125,900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.an{font-family:'Anton',sans-serif;font-weight:400}
+.cd{font-weight:900;font-stretch:75%;text-transform:uppercase}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5}
+.ib{width:52px;border:0;background:transparent;display:grid;place-items:center;color:#1b1b3a}
+.rw{display:flex;align-items:center;gap:12px;padding:0 14px;min-height:52px;border-bottom:1.5px solid #1b1b3a}
+.cr{display:flex;align-items:center;gap:12px;padding:6px 14px;min-height:34px;border-bottom:1px solid rgba(27,27,58,.35);font-size:15px;font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1460px; box-sizing: border-box; background: #f3eee2; font-family: 'Archivo', sans-serif; color: #1b1b3a; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: stretch; border-bottom: 3px solid #1b1b3a; height: 56px">
+    <a class="ib" href="#" aria-label="Back" style="border-right: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="sm" style="flex: 1; display: flex; align-items: center; padding: 0 12px">Event 07 / 08</span>
+    <button class="ib" aria-label="Account" style="border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div style="position: relative; height: 112px; margin: 10px 14px 0">
+    <span aria-hidden="true" class="an" style="position: absolute; left: 0; top: 0; font-size: 104px; line-height: 1; color: #0078bf; mix-blend-mode: multiply">TABATA</span>
+    <h1 class="an" style="margin: 0; position: absolute; left: 5px; top: 4px; font-size: 104px; line-height: 1; color: #ff48b0; mix-blend-mode: multiply">TABATA</h1>
+  </div>
+  <div style="padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; font-weight: 500">
+    <span class="cd" style="font-size: 22px; line-height: 1.1">Generic and brutal</span>
+    <span>Tabata intervals are evil. And effective. And still evil.</span>
+    <span>But don't take our word for it. Read this <a href="#" style="text-decoration: underline; font-weight: 700">research review</a> for the gory details.</span>
+  </div>
+  <label style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 0 0 14px; border-top: 3px solid #1b1b3a; border-bottom: 3px solid #1b1b3a">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+    <input placeholder="FILTER" aria-label="Filter timers" style="flex: 1; border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 16px; letter-spacing: 0.06em; outline: none; color: #1b1b3a">
+    <button class="ib" aria-label="Clear filter" style="height: 100%; border-left: 3px solid #1b1b3a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </label>
+  <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+    <a class="rw" href="#"><span class="an" style="font-size: 20px; width: 60px">{{r.d}}</span><span class="cd" style="flex: 1; font-size: 20px">{{r.n}}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </sc-for>
+  <div style="margin-top: 18px; padding: 8px 14px; background: #1b1b3a; color: #f3eee2; display: flex; justify-content: space-between; align-items: baseline"><span class="an" style="font-size: 26px">SEARCH</span><span class="sm">Community · public</span></div>
+  <sc-for list="{{comm}}" as="r" hint-placeholder-count="20">
+    <a class="cr" href="#"><span class="an" style="width: 66px; font-size: 16px; font-weight: 400">{{r.d}}</span><span style="flex: 1">{{r.n}}</span><svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1460}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cur = [['20:00', 'Tabata 20/40'], ['30:00', 'Tabata 30/60'], ['30:00', 'Tabata 60/30'], ['10:00', 'Tabata 20/10'], ['20:00', 'Tabata 30/30']];
+    const comm = [['24:46', 'Tabata 40/20'], ['04:10', 'Powershed hiit'], ['37:27', 'MotionPLaylist'], ['07:30', 'Guitar 3'], ['18:35', 'H&F Partner Circuit'], ['32:30', 'Glutes amnesia'], ['17:20:45', 'Travian Farming 1:1'], ['43:00', 'Sydney Hyrox strength'], ['38:40', 'Fitspopo | 8th Sept 2021 | 645pm'], ['33:20', '30 straight gym adam'], ['59:50', 'Margaret New HIIT Timer'], ['32:20', 'Innergy Modified 30 min Workout 3.1'], ['05:00', '60 no rest Warmup'], ['06:00', 'Bozman - S5 - Round 1'], ['56:20', 'CHICKEN SATURDAY'], ['08:45', 'GYMAD'], ['09:10', '8 min ab shredder'], ['25:10', 'Lower body hiit'], ['2:01:35', 'Классика мини'], ['41:00', 'Bozman - S4 - FULL']];
+    return { rows: cur.map((x) => ({ d: x[0], n: x[1] })), comm: comm.map((x) => ({ d: x[0], n: x[1] })) };
+  }
+}
+</script>
+</body>
+</html>

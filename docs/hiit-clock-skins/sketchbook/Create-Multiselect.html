@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Builder multi-select — Sketchbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none}
+.b{border:1.5px solid #151515;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #151515;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#151515;font-weight:700}
+.m{font-family:'JetBrains Mono',monospace}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mk{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #eeefe9; font-family: 'Bricolage Grotesque', sans-serif; color: #151515; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a class="b" href="#" aria-label="Back" style="width: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="flex: 1; font-weight: 800; font-size: 22px">Tabata 20/40 (copy)</span>
+    <button class="b" aria-label="Account" style="width: 44px; border-radius: 50%"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </div>
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="background: #f54e00; color: #fff; border: 1.5px solid #151515; border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 14px; transform: rotate(-2deg)">3 selected</span>
+    <span class="m" style="font-size: 11px; color: #555">20:10 · 41 periods</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{periods}}" as="p" hint-placeholder-count="8">
+      <button role="checkbox" aria-checked="{{p.sel}}" style="display: flex; align-items: center; gap: 12px; height: 50px; border: 1.5px solid #151515; border-radius: 10px; background: {{p.bg}}; box-shadow: {{p.sh}}; padding: 0 12px; font: inherit; text-align: left; color: #151515">
+        <span style="width: 22px; height: 22px; border: 1.5px solid #151515; border-radius: 6px; background: {{p.box}}; display: grid; place-items: center; flex: none">
+          <sc-if value="{{p.sel}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if>
+        </span>
+        <span style="width: 10px; height: 26px; border: 1.5px solid #151515; border-radius: 3px; background: {{p.c}}; flex: none"></span>
+        <span class="m" style="font-weight: 700; font-size: 15px; width: 44px">{{p.d}}</span><span style="font-weight: 700; font-size: 15px">{{p.n}}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="margin-top: auto; background: #151515; border-radius: 14px; padding: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+    <div class="mk"><button class="b" aria-label="Select all" style="width: 100%; box-shadow: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></button>All</div>
+    <div class="mk"><button class="b" aria-label="Duplicate selected" style="width: 100%; box-shadow: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button>Copy</div>
+    <div class="mk"><button class="b" aria-label="Move up" style="width: 100%; box-shadow: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>Up</div>
+    <div class="mk"><button class="b" aria-label="Move down" style="width: 100%; box-shadow: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>Down</div>
+    <div class="mk"><button class="b" aria-label="Delete selected" style="width: 100%; box-shadow: none; background: #f54e00; color: #fff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>Delete</div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+    <button class="b" style="height: 50px; font-size: 15px; color: #9a1c08">Delete</button>
+    <button class="b" style="height: 50px; font-size: 15px; background: #f7a501">Done</button>
+    <button class="b" style="height: 50px; font-size: 15px; background: #f54e00; color: #fff">Save</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [['0:10', 'Prepare', '#b9bbb3', false], ['0:20', 'Round 1', '#f54e00', true], ['0:40', 'Rest', '#dcddd6', true], ['0:20', 'Round 2', '#f7a501', false], ['0:40', 'Rest', '#dcddd6', false], ['0:20', 'Round 3', '#30a46c', true], ['0:40', 'Rest', '#dcddd6', false], ['0:20', 'Round 4', '#1d4aff', false]];
+    return { periods: rows.map((r) => ({ d: r[0], n: r[1], c: r[2], sel: r[3], bg: r[3] ? '#fff6d9' : '#fff', sh: r[3] ? '3px 3px 0 #151515' : 'none', box: r[3] ? '#f54e00' : '#fff' })) };
+  }
+}
+</script>
+</body>
+</html>
