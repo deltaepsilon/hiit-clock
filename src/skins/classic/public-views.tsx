@@ -84,7 +84,7 @@ export function ClassicLanding({ categories, isSignedIn }: LandingViewProps) {
             />
           </section>
 
-          <section className="mt-10 w-full max-w-xs text-left">
+          <section className="mt-10 w-full text-left">
             <p className="mb-3 text-center text-sm text-white/90">Browse popular timers 👇</p>
             <ul className="divide-y divide-white/10">
               {categories.map(cat => (
@@ -203,13 +203,17 @@ export function ClassicBrowse({
       </main>
       </div>
 
-      <Link
-        href="/timer/create"
-        aria-label="Create Timer"
-        className="fixed bottom-5 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#df2935] text-white shadow-lg hover:bg-[#a5000f]"
-      >
-        <Plus className="h-6 w-6" />
-      </Link>
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30">
+        <div className="mx-auto flex max-w-xl justify-end px-4">
+          <Link
+            href="/timer/create"
+            aria-label="Create Timer"
+            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#df2935] text-white shadow-lg hover:bg-[#a5000f]"
+          >
+            <Plus className="h-6 w-6" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

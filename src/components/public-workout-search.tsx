@@ -60,7 +60,7 @@ export function PublicWorkoutSearch({
           aria-hidden="true"
         />
         <input
-          type="search"
+          type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={placeholder}

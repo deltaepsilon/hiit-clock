@@ -158,13 +158,17 @@ export function ClassicDashboard({
       </main>
       </div>
 
-      <Link
-        href="/timer/create"
-        aria-label="Create Timer"
-        className="fixed bottom-5 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#df2935] text-white shadow-lg hover:bg-[#a5000f]"
-      >
-        <Plus className="h-6 w-6" />
-      </Link>
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30">
+        <div className="mx-auto flex max-w-xl justify-end px-4">
+          <Link
+            href="/timer/create"
+            aria-label="Create Timer"
+            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#df2935] text-white shadow-lg hover:bg-[#a5000f]"
+          >
+            <Plus className="h-6 w-6" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
@@ -284,13 +288,17 @@ export function ClassicDetail({
       </main>
       </div>
 
-      <Link
-        href={editOrCloneHref}
-        aria-label={isOwned ? 'Edit timer' : 'Clone timer'}
-        className="fixed bottom-5 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#011627] text-white shadow-lg hover:bg-[#2a3c4f]"
-      >
-        {isOwned ? <Edit className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
-      </Link>
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30">
+        <div className="mx-auto flex max-w-xl justify-end px-4">
+          <Link
+            href={editOrCloneHref}
+            aria-label={isOwned ? 'Edit timer' : 'Clone timer'}
+            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#011627] text-white shadow-lg hover:bg-[#2a3c4f]"
+          >
+            {isOwned ? <Edit className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

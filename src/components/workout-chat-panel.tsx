@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Dumbbell, Loader2, Send, Sparkles, Undo2 } from 'lucide-react';
+import { ChevronDown, Dumbbell, Loader2, Send, Sparkles, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/core/auth-provider';
 import { fetchUserGyms, loadLocalGyms, type UserGym } from '@/core/gyms-store';
@@ -172,26 +172,32 @@ export function WorkoutChatPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 text-xs">
+          <div className="flex items-center gap-1.5 text-xs">
             <Dumbbell className="h-3.5 w-3.5 opacity-70" />
-            <select
-              value={selectedGymId || ''}
-              onChange={e => onSelectGymId(e.target.value || undefined)}
-              aria-label="Select gym"
-              className="rounded px-2 py-1 text-xs font-semibold outline-none"
-              style={{
-                backgroundColor: 'var(--skin-bg)',
-                color: 'var(--skin-ink)',
-                border: '1px solid var(--skin-border)',
-              }}
-            >
-              <option value="">Any Equipment</option>
-              {gyms.map(g => (
-                <option key={g.id} value={g.id}>
-                  {g.name} ({g.equipment.length})
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={selectedGymId || ''}
+                onChange={e => onSelectGymId(e.target.value || undefined)}
+                aria-label="Select gym"
+                className="cursor-pointer appearance-none rounded py-1.5 pl-2.5 pr-8 text-xs font-semibold outline-none"
+                style={{
+                  backgroundColor: 'var(--skin-bg)',
+                  color: 'var(--skin-ink)',
+                  border: '1px solid var(--skin-border)',
+                }}
+              >
+                <option value="">Any Equipment</option>
+                {gyms.map(g => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} ({g.equipment.length})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-75"
+                aria-hidden="true"
+              />
+            </div>
           </div>
           <Link href="/gyms" className="text-[11px] font-semibold underline opacity-80">
             Manage Gyms

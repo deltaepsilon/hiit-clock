@@ -208,13 +208,17 @@ function RisoBrowse({ category, timers, searchQuery, onSearchChange }: BrowseVie
         </div>
       </div>
 
-      <Link
-        href="/timer/create"
-        aria-label="Create Timer"
-        className="fixed bottom-5 right-5 grid h-14 w-14 place-items-center border-[3px] border-[#1b1b3a] bg-[#ff48b0] text-[#1b1b3a]"
-      >
-        <Plus className="h-6 w-6" />
-      </Link>
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30">
+        <div className="mx-auto flex max-w-xl justify-end px-4">
+          <Link
+            href="/timer/create"
+            aria-label="Create Timer"
+            className="pointer-events-auto grid h-14 w-14 place-items-center border-[3px] border-[#1b1b3a] bg-[#ff48b0] text-[#1b1b3a]"
+          >
+            <Plus className="h-6 w-6" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
@@ -388,13 +392,17 @@ function RisoDashboard(props: DashboardViewProps) {
         </div>
       </div>
 
-      <Link
-        href="/timer/create"
-        aria-label="Create Timer"
-        className="fixed bottom-5 right-5 grid h-14 w-14 place-items-center border-[3px] border-[#1b1b3a] bg-[#ff48b0] text-[#1b1b3a]"
-      >
-        <Plus className="h-6 w-6" />
-      </Link>
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30">
+        <div className="mx-auto flex max-w-xl justify-end px-4">
+          <Link
+            href="/timer/create"
+            aria-label="Create Timer"
+            className="pointer-events-auto grid h-14 w-14 place-items-center border-[3px] border-[#1b1b3a] bg-[#ff48b0] text-[#1b1b3a]"
+          >
+            <Plus className="h-6 w-6" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
