@@ -10,6 +10,8 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
+  RotateCw,
   Search,
   Share2,
   SkipBack,
@@ -489,14 +491,23 @@ export function ClassicPlayer({
       </div>
 
       {/* Transport Controls (bottom bar in portrait, left vertical rail in landscape) */}
-      <div className="flex items-center justify-center gap-12 bg-white py-3 text-[#3d3b3c] landscape:w-20 landscape:flex-col landscape:gap-8 landscape:py-0">
+      <div className="flex items-center justify-center gap-5 bg-white py-3 text-[#3d3b3c] sm:gap-8 landscape:w-20 landscape:flex-col landscape:gap-4 landscape:py-0">
         <button
           type="button"
           onClick={engine.prevPeriod}
           aria-label="Previous period"
           className="cursor-pointer p-2 hover:opacity-70"
         >
-          <SkipBack className="h-6 w-6 fill-current" />
+          <SkipBack className="h-5 w-5 fill-current" />
+        </button>
+        <button
+          type="button"
+          onClick={engine.skipBackward}
+          aria-label="Back 10 seconds"
+          className="flex cursor-pointer flex-col items-center p-1.5 hover:opacity-70"
+        >
+          <RotateCcw className="h-5 w-5" />
+          <span className="mt-0.5 font-mono text-[10px] font-bold leading-none">-10s</span>
         </button>
         <button
           type="button"
@@ -513,11 +524,20 @@ export function ClassicPlayer({
         </button>
         <button
           type="button"
+          onClick={engine.skipForward}
+          aria-label="Forward 10 seconds"
+          className="flex cursor-pointer flex-col items-center p-1.5 hover:opacity-70"
+        >
+          <RotateCw className="h-5 w-5" />
+          <span className="mt-0.5 font-mono text-[10px] font-bold leading-none">+10s</span>
+        </button>
+        <button
+          type="button"
           onClick={engine.nextPeriod}
           aria-label="Next period"
           className="cursor-pointer p-2 hover:opacity-70"
         >
-          <SkipForward className="h-6 w-6 fill-current" />
+          <SkipForward className="h-5 w-5 fill-current" />
         </button>
       </div>
       </div>

@@ -151,7 +151,7 @@ export default function DashboardPage() {
     <div>
       {/* Compact Top Bar: Gym Filter + Discrete Skin / Gyms / History links */}
       <div
-        className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 px-4 pt-3 text-xs"
+        className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
         style={{ color: 'var(--skin-ink)' }}
       >
         <div className="flex flex-wrap items-center gap-1.5">

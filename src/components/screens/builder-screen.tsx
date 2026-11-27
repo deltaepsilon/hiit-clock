@@ -249,7 +249,7 @@ export function BuilderScreen({
   const Builder = skin.Builder;
   return (
     <div>
-      <div className="mx-auto max-w-xl px-4 pt-3">
+      <div className="mx-auto max-w-xl px-4 py-4">
         <WorkoutChatPanel
           currentName={name}
           currentDescription={description}

@@ -14,6 +14,8 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
+  RotateCw,
   Search,
   Share2,
   SkipBack,
@@ -156,7 +158,7 @@ function RisoBrowse({ category, timers, searchQuery, onSearchChange }: BrowseVie
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto min-h-screen max-w-xl border-x-[3px] border-[#1b1b3a] pb-24">
-        <header className="flex h-14 items-stretch border-b-[3px] border-[#1b1b3a]">
+        <header className="flex h-14 items-stretch border-y-[3px] border-[#1b1b3a]">
           <Link href="/" aria-label="Back" className="grid w-14 place-items-center border-r-[3px] border-[#1b1b3a]">
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -299,7 +301,7 @@ function RisoDashboard(props: DashboardViewProps) {
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto min-h-screen max-w-xl border-x-[3px] border-[#1b1b3a] pb-24">
-        <header className="flex h-14 items-stretch border-b-[3px] border-[#1b1b3a]">
+        <header className="flex h-14 items-stretch border-y-[3px] border-[#1b1b3a]">
           <Link href="/" aria-label="Home" className="grid w-14 place-items-center border-r-[3px] border-[#1b1b3a]">
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -631,22 +633,31 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
         </div>
 
         {/* Full-bleed poster transport */}
-        <div className="grid h-20 grid-cols-[1fr_1.6fr_1fr] border-t-[3px] border-[#1b1b3a]">
+        <div className="grid h-20 grid-cols-[0.85fr_0.85fr_1.6fr_0.85fr_0.85fr] border-t-[3px] border-[#1b1b3a]">
           <button
             type="button"
             onClick={engine.prevPeriod}
             aria-label="Previous period"
-            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-black tracking-wider hover:bg-[#ffe800]"
+            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 border-r-[1.5px] border-[#1b1b3a] text-[10px] font-black tracking-wider hover:bg-[#ffe800]"
           >
             <SkipBack className="h-5 w-5 fill-current" />
             BACK
           </button>
           <button
             type="button"
+            onClick={engine.skipBackward}
+            aria-label="Back 10 seconds"
+            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-black tracking-wider hover:bg-[#ffe800]"
+          >
+            <RotateCcw className="h-5 w-5" />
+            -10S
+          </button>
+          <button
+            type="button"
             onClick={engine.togglePlay}
             onDoubleClick={engine.reset}
             aria-label={playState === 'playing' ? 'Pause' : 'Play'}
-            className="flex cursor-pointer items-center justify-center gap-2 border-x-[3px] border-[#1b1b3a] bg-[#ff48b0] text-3xl uppercase"
+            className="flex cursor-pointer items-center justify-center gap-2 border-x-[3px] border-[#1b1b3a] bg-[#ff48b0] text-2xl uppercase sm:text-3xl"
             style={{ fontFamily: 'var(--skin-font-display)' }}
           >
             {playState === 'playing' ? (
@@ -658,6 +669,15 @@ function RisoPlayer({ timer, engine, backHref, onShare, shareNotice }: PlayerVie
                 <Play className="h-6 w-6 fill-current" /> GO!
               </>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={engine.skipForward}
+            aria-label="Forward 10 seconds"
+            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 border-r-[1.5px] border-[#1b1b3a] text-[10px] font-black tracking-wider hover:bg-[#ffe800]"
+          >
+            <RotateCw className="h-5 w-5" />
+            +10S
           </button>
           <button
             type="button"
@@ -680,7 +700,7 @@ function RisoBuilder(props: BuilderViewProps) {
   return (
     <div className="min-h-screen bg-[#f3eee2] text-[#1b1b3a]">
       <div className="mx-auto min-h-screen max-w-xl border-x-[3px] border-[#1b1b3a] pb-24">
-        <header className="flex h-14 items-stretch border-b-[3px] border-[#1b1b3a]">
+        <header className="flex h-14 items-stretch border-y-[3px] border-[#1b1b3a]">
           <Link href={props.backHref} aria-label="Back" className="grid w-14 place-items-center border-r-[3px] border-[#1b1b3a]">
             <ArrowLeft className="h-5 w-5" />
           </Link>

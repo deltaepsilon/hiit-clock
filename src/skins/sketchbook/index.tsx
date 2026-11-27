@@ -14,6 +14,8 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
+  RotateCw,
   Search,
   Share2,
   SkipBack,
@@ -642,21 +644,30 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
         </div>
 
         {/* Transport */}
-        <div className="mt-auto flex items-center justify-center gap-4 pb-1">
+        <div className="mt-auto flex items-center justify-center gap-2 pb-1 sm:gap-3">
           <button
             type="button"
             onClick={engine.prevPeriod}
             aria-label="Previous period"
-            className="grid h-14 w-14 cursor-pointer place-items-center rounded-[14px] border-[1.5px] border-[#151515] bg-white shadow-[3px_3px_0_#151515]"
+            className="grid h-12 w-12 cursor-pointer place-items-center rounded-[14px] border-[1.5px] border-[#151515] bg-white shadow-[3px_3px_0_#151515]"
           >
-            <SkipBack className="h-5 w-5 fill-current" />
+            <SkipBack className="h-4 w-4 fill-current sm:h-5 sm:w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={engine.skipBackward}
+            aria-label="Back 10 seconds"
+            className="flex h-12 w-12 cursor-pointer flex-col items-center justify-center rounded-[14px] border-[1.5px] border-[#151515] bg-white shadow-[3px_3px_0_#151515]"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span className="text-[9px] font-extrabold leading-none">-10s</span>
           </button>
           <button
             type="button"
             onClick={engine.togglePlay}
             onDoubleClick={engine.reset}
             aria-label={playState === 'playing' ? 'Pause' : 'Play'}
-            className="flex h-16 w-32 cursor-pointer items-center justify-center gap-2 rounded-[18px] border-[1.5px] border-[#151515] bg-[#f54e00] text-base font-extrabold text-white shadow-[5px_5px_0_#151515]"
+            className="flex h-14 w-28 cursor-pointer items-center justify-center gap-1.5 rounded-[18px] border-[1.5px] border-[#151515] bg-[#f54e00] text-sm font-extrabold text-white shadow-[5px_5px_0_#151515] sm:h-16 sm:w-32 sm:text-base"
           >
             {playState === 'playing' ? (
               <>
@@ -670,11 +681,20 @@ function SketchbookPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
           </button>
           <button
             type="button"
+            onClick={engine.skipForward}
+            aria-label="Forward 10 seconds"
+            className="flex h-12 w-12 cursor-pointer flex-col items-center justify-center rounded-[14px] border-[1.5px] border-[#151515] bg-white shadow-[3px_3px_0_#151515]"
+          >
+            <RotateCw className="h-4 w-4" />
+            <span className="text-[9px] font-extrabold leading-none">+10s</span>
+          </button>
+          <button
+            type="button"
             onClick={engine.nextPeriod}
             aria-label="Next period"
-            className="grid h-14 w-14 cursor-pointer place-items-center rounded-[14px] border-[1.5px] border-[#151515] bg-white shadow-[3px_3px_0_#151515]"
+            className="grid h-12 w-12 cursor-pointer place-items-center rounded-[14px] border-[1.5px] border-[#151515] bg-white shadow-[3px_3px_0_#151515]"
           >
-            <SkipForward className="h-5 w-5 fill-current" />
+            <SkipForward className="h-4 w-4 fill-current sm:h-5 sm:w-5" />
           </button>
         </div>
       </div>

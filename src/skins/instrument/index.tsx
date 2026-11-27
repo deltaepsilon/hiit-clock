@@ -14,6 +14,8 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
+  RotateCw,
   Search,
   Share2,
   SkipBack,
@@ -706,17 +708,28 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
         </div>
 
         {/* Circular Hardware Transport */}
-        <div className="mt-auto flex items-center justify-around py-2">
+        <div className="mt-auto flex items-center justify-between gap-2 py-2 sm:justify-around">
           <div className="flex flex-col items-center gap-1">
             <button
               type="button"
               onClick={engine.prevPeriod}
               aria-label="Previous period"
-              className="grid h-14 w-14 cursor-pointer place-items-center rounded-full bg-[#2a2a28] text-[#efefe9] shadow-[0_3px_0_#0d0d0c]"
+              className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[#2a2a28] text-[#efefe9] shadow-[0_3px_0_#0d0d0c] sm:h-12 sm:w-12"
             >
-              <SkipBack className="h-5 w-5" />
+              <SkipBack className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <span className="text-[10px] text-[#4a4a47]">prev</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              onClick={engine.skipBackward}
+              aria-label="Back 10 seconds"
+              className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[#2a2a28] text-[#efefe9] shadow-[0_3px_0_#0d0d0c] sm:h-12 sm:w-12"
+            >
+              <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+            <span className="text-[10px] text-[#4a4a47]">-10s</span>
           </div>
           <div className="flex flex-col items-center gap-1">
             <button
@@ -724,12 +737,12 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
               onClick={engine.togglePlay}
               onDoubleClick={engine.reset}
               aria-label={playState === 'playing' ? 'Pause' : 'Play'}
-              className="grid h-24 w-24 cursor-pointer place-items-center rounded-full bg-[#ff4f00] text-[#121212] shadow-[0_4px_0_#b33700,inset_0_0_0_8px_rgba(255,255,255,0.12)]"
+              className="grid h-20 w-20 cursor-pointer place-items-center rounded-full bg-[#ff4f00] text-[#121212] shadow-[0_4px_0_#b33700,inset_0_0_0_8px_rgba(255,255,255,0.12)] sm:h-24 sm:w-24"
             >
               {playState === 'playing' ? (
-                <Pause className="h-8 w-8 fill-current" />
+                <Pause className="h-7 w-7 fill-current sm:h-8 sm:w-8" />
               ) : (
-                <Play className="h-8 w-8 translate-x-0.5 fill-current" />
+                <Play className="h-7 w-7 translate-x-0.5 fill-current sm:h-8 sm:w-8" />
               )}
             </button>
             <span className="text-[10px] text-[#4a4a47]">play / dbl=reset</span>
@@ -737,11 +750,22 @@ function InstrumentPlayer({ timer, engine, backHref, onShare, shareNotice }: Pla
           <div className="flex flex-col items-center gap-1">
             <button
               type="button"
+              onClick={engine.skipForward}
+              aria-label="Forward 10 seconds"
+              className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[#2a2a28] text-[#efefe9] shadow-[0_3px_0_#0d0d0c] sm:h-12 sm:w-12"
+            >
+              <RotateCw className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+            <span className="text-[10px] text-[#4a4a47]">+10s</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
               onClick={engine.nextPeriod}
               aria-label="Next period"
-              className="grid h-14 w-14 cursor-pointer place-items-center rounded-full bg-[#2a2a28] text-[#efefe9] shadow-[0_3px_0_#0d0d0c]"
+              className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[#2a2a28] text-[#efefe9] shadow-[0_3px_0_#0d0d0c] sm:h-12 sm:w-12"
             >
-              <SkipForward className="h-5 w-5" />
+              <SkipForward className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <span className="text-[10px] text-[#4a4a47]">next</span>
           </div>
