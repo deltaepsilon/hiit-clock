@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { EQUIPMENT_CATALOG } from '@/data/equipment';
-import { EXERCISE_CATALOG, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
+import { EXERCISE_CATALOG, type ExerciseGuide } from '@/data/exercises';
+import { findSimilarExercises, slugifyExerciseName } from '@/lib/exercise-library';
 import { callGeminiJson, checkRateLimit, isGeminiConfigured } from '@/lib/gemini';
 
 const GENERIC_NOISE_RE =
@@ -12,24 +13,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { name?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    name?: string;
+    forceRegenerate?: boolean;
+    variationHint?: string;
+  };
   const rawName = (body.name || '').trim();
+  const forceRegenerate = Boolean(body.forceRegenerate);
+
   if (!rawName || GENERIC_NOISE_RE.test(rawName)) {
     return NextResponse.json({ isExercise: false, source: 'filter' });
   }
 
-  // 1. Instant local cache hit
-  const cached = lookupCachedExercise(rawName);
-  if (cached) {
-    return NextResponse.json({ isExercise: true, exercise: cached, source: 'cache' });
+  // 1. Check shared Firestore library + built-in catalog unless user asked to regenerate
+  if (!forceRegenerate) {
+    const matches = await findSimilarExercises(rawName, 4);
+    if (matches.length > 0 && matches[0].score >= 55) {
+      return NextResponse.json({
+        isExercise: true,
+        exercise: matches[0].guide,
+        alternatives: matches.slice(1).map(m => m.guide),
+        source: matches[0].source,
+      });
+    }
   }
 
-  // 2. Gemini Flash fallback for unseen exercises
+  // 2. Gemini Flash generation (notes + custom 3-frame SVG pose sequence)
   if (!isGeminiConfigured()) {
     return NextResponse.json({
       isExercise: false,
       source: 'unconfigured',
-      note: 'Set GEMINI_API_KEY to classify custom exercises beyond the built-in catalog.',
+      note: 'Set GEMINI_API_KEY to generate custom AI notes and animations.',
     });
   }
 
@@ -41,19 +55,54 @@ export async function POST(request: NextRequest) {
       isExercise: boolean;
       exercise?: ExerciseGuide;
     }>({
-      systemInstruction: `You classify fitness interval period names for HIIT Clock.
-Return strict JSON: { "isExercise": boolean, "exercise"?: { "slug": string, "displayName": string, "aliases": string[], "movementPattern": "push"|"pull"|"hinge"|"squat"|"lunge"|"carry"|"rotation"|"cardio"|"isometric", "bodyRegions": ("upper-body"|"lower-body"|"core"|"posterior-chain"|"full-body")[], "primaryMuscles": ("chest"|"upper-back"|"lats"|"shoulders"|"biceps"|"triceps"|"forearms"|"quads"|"hamstrings"|"glutes"|"calves"|"abs"|"obliques"|"lower-back")[], "secondaryMuscles": string[], "equipmentRequired": string[], "shortCue": string, "steps": string[], "commonMistakes": string[], "animStyle": "squat"|"push"|"hinge"|"plank"|"cardio"|"pull"|"lunge"|"curl" } }.
-If the name is not a physical exercise (e.g. "Rest", "Round 1", "Switch", "Farming"), return { "isExercise": false }.
-Prefer matching existing slugs when synonymous: ${knownSlugs}.
-Only use equipmentRequired slugs from: ${knownEquipment} (or [] for bodyweight).`,
-      turns: [{ role: 'user', text: `Classify period name: "${rawName}"` }],
-      temperature: 0.2,
+      systemInstruction: `You are a strength & conditioning coach and vector animator for HIIT Clock.
+Return strict JSON:
+{
+  "isExercise": boolean,
+  "exercise"?: {
+    "slug": string,
+    "displayName": string,
+    "aliases": string[],
+    "movementPattern": "push"|"pull"|"hinge"|"squat"|"lunge"|"carry"|"rotation"|"cardio"|"isometric",
+    "bodyRegions": ("upper-body"|"lower-body"|"core"|"posterior-chain"|"full-body")[],
+    "primaryMuscles": ("chest"|"upper-back"|"lats"|"shoulders"|"biceps"|"triceps"|"forearms"|"quads"|"hamstrings"|"glutes"|"calves"|"abs"|"obliques"|"lower-back")[],
+    "secondaryMuscles": string[],
+    "equipmentRequired": string[],
+    "shortCue": string,
+    "steps": string[],
+    "commonMistakes": string[],
+    "animStyle": "squat"|"push"|"hinge"|"plank"|"cardio"|"pull"|"lunge"|"curl",
+    "svgFrames": [string, string, string]
+  }
+}
+Rules:
+- If the name is not a physical exercise (e.g. "Rest", "Round 1", "Switch", "Farming"), return { "isExercise": false }.
+- Prefer matching existing slugs when synonymous unless generating a fresh custom variation: ${knownSlugs}.
+- Only use equipmentRequired slugs from: ${knownEquipment} (or [] for bodyweight).
+- steps: 3 to 4 crisp, actionable form cues.
+- svgFrames: EXACTLY 3 strings of clean inner SVG markup for a 64x64 viewBox (do NOT include outer <svg> tag) depicting Frame 1 (Start pose), Frame 2 (Mid-movement), Frame 3 (Peak/Bottom pose) of a minimal athletic stick-figure performing the exact movement. Use only <circle>, <line>, <path>, <rect> primitives. Use var(--skin-accent) for any equipment (barbell, kettlebell, dumbbell, pull-up bar highlight). Keep coordinates inside 6..58.`,
+      turns: [
+        {
+          role: 'user',
+          text: forceRegenerate
+            ? `Generate a fresh coaching variation and distinct 3-frame 64x64 SVG animation for exercise: "${rawName}".${body.variationHint ? ` Focus: ${body.variationHint}` : ''}`
+            : `Generate form notes and a 3-frame 64x64 SVG animation for exercise: "${rawName}"`,
+        },
+      ],
+      temperature: forceRegenerate ? 0.65 : 0.25,
     });
+
+    if (result.isExercise && result.exercise) {
+      result.exercise.slug = slugifyExerciseName(result.exercise.slug || rawName);
+      if (!result.exercise.aliases?.includes(rawName.toLowerCase())) {
+        result.exercise.aliases = [...(result.exercise.aliases ?? []), rawName.toLowerCase()];
+      }
+    }
 
     return NextResponse.json({ ...result, source: 'gemini' });
   } catch (err) {
     return NextResponse.json(
-      { isExercise: false, error: err instanceof Error ? err.message : 'Classification failed' },
+      { isExercise: false, error: err instanceof Error ? err.message : 'Generation failed' },
       { status: 500 }
     );
   }

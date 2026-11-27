@@ -198,9 +198,17 @@ export function useTimerEngine({
       const snap = getPlaybackSnapshot(cycles, clamped);
       lastPeriodIdxRef.current = snap.periodIndex;
       lastCountdownSecRef.current = -1;
-      completedFiredRef.current = clamped >= totalSeconds;
+      if (totalSeconds > 0 && clamped >= totalSeconds) {
+        setPlayState('stopped');
+        if (!completedFiredRef.current) {
+          completedFiredRef.current = true;
+          onComplete?.();
+        }
+      } else {
+        completedFiredRef.current = false;
+      }
     },
-    [totalSeconds, cycles]
+    [totalSeconds, cycles, onComplete]
   );
 
   const reset = useCallback(() => {

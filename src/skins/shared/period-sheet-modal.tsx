@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Check, Loader2, RefreshCw, Save, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import type { Period, PeriodType } from '@/core/types';
@@ -29,7 +29,12 @@ export function PeriodSheetModal({
   const [seconds, setSeconds] = useState(20);
   const [targetReps, setTargetReps] = useState<string>('');
   const [exerciseSlug, setExerciseSlug] = useState<string | undefined>(undefined);
+  const [attachedGuide, setAttachedGuide] = useState<ExerciseGuide | null>(null);
   const [suggestedExercise, setSuggestedExercise] = useState<ExerciseGuide | null>(null);
+  const [aiDraft, setAiDraft] = useState<ExerciseGuide | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [savingLibrary, setSavingLibrary] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!period) return;
@@ -39,27 +44,124 @@ export function PeriodSheetModal({
     setSeconds(period.totalSeconds % 60);
     setTargetReps(period.targetReps ? String(period.targetReps) : '');
     setExerciseSlug(period.exerciseSlug);
+    setAiDraft(null);
+    setAiError(null);
   }, [period]);
 
-  // Suggest canonical exercise guide + animation as user types period name
+  // Load attached guide from local catalog or shared Firestore library
+  useEffect(() => {
+    if (!exerciseSlug) {
+      setAttachedGuide(null);
+      return;
+    }
+    const local = getExerciseBySlug(exerciseSlug);
+    if (local) {
+      setAttachedGuide(local);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/exercises?slug=${encodeURIComponent(exerciseSlug)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then((data: { exercise?: ExerciseGuide | null } | null) => {
+        if (!cancelled) setAttachedGuide(data?.exercise ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [exerciseSlug]);
+
+  // Search local catalog + shared Firestore library for similar exercises as user types
   useEffect(() => {
     if (!period || type !== 'work' || !name.trim()) {
       setSuggestedExercise(null);
       return;
     }
     const localMatch = lookupCachedExercise(name);
-    if (localMatch) {
-      setSuggestedExercise(localMatch);
-      return;
-    }
-    setSuggestedExercise(null);
+    if (localMatch) setSuggestedExercise(localMatch);
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/exercises?q=${encodeURIComponent(name.trim())}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { bestMatch?: ExerciseGuide | null };
+        setSuggestedExercise(data.bestMatch ?? localMatch ?? null);
+      } catch {
+        // Ignore abort / offline
+      }
+    }, 280);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [period, name, type]);
 
   if (!period) return null;
 
   const totalSeconds = Math.max(1, minutes * 60 + seconds);
   const previewSrc = period.file?.dataUrl || period.file?.downloadURL;
-  const attachedGuide = getExerciseBySlug(exerciseSlug);
+
+  async function handleGenerateAi(forceRegenerate: boolean) {
+    if (!name.trim() || aiLoading) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/ai/classify-exercise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), forceRegenerate }),
+      });
+      const data = (await res.json()) as {
+        isExercise?: boolean;
+        exercise?: ExerciseGuide;
+        error?: string;
+        note?: string;
+      };
+      if (!res.ok) {
+        setAiError(data.error || 'Could not generate AI notes & animation.');
+        return;
+      }
+      if (data.isExercise && data.exercise) {
+        setAiDraft(data.exercise);
+      } else {
+        setAiError(data.note || `"${name.trim()}" doesn't look like a specific exercise.`);
+      }
+    } catch {
+      setAiError('Network error while generating AI notes & animation.');
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function handleSaveDraftAndAttach() {
+    if (!aiDraft || savingLibrary) return;
+    setSavingLibrary(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/exercises', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exercise: aiDraft }),
+      });
+      const data = (await res.json()) as { exercise?: ExerciseGuide; error?: string };
+      if (!res.ok) {
+        setAiError(data.error || 'Failed to save to exercise library.');
+        return;
+      }
+      const saved = data.exercise ?? aiDraft;
+      setExerciseSlug(saved.slug);
+      setAttachedGuide(saved);
+      setAiDraft(null);
+    } catch {
+      setAiError('Network error while saving to library.');
+    } finally {
+      setSavingLibrary(false);
+    }
+  }
 
   return (
     <div
@@ -113,37 +215,159 @@ export function PeriodSheetModal({
             />
           </label>
 
-          {/* Opt-in Exercise Guide & Animation suggestion chip */}
-          {suggestedExercise && exerciseSlug !== suggestedExercise.slug && (
-            <button
-              type="button"
-              onClick={() => setExerciseSlug(suggestedExercise.slug)}
-              className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-bold"
+          {/* Reuse existing library guide OR generate fresh AI notes & multi-frame SVG */}
+          {type === 'work' && !aiDraft && suggestedExercise && exerciseSlug !== suggestedExercise.slug && (
+            <div
+              className="space-y-2 p-2.5"
               style={{
                 backgroundColor: 'var(--skin-bg)',
                 border: '1.5px dashed var(--skin-accent)',
                 borderRadius: 'var(--skin-radius)',
               }}
             >
-              <Sparkles className="h-4 w-4 shrink-0" style={{ color: 'var(--skin-accent)' }} />
+              <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--skin-accent)' }} />
+                <span>
+                  Found &ldquo;{suggestedExercise.displayName}&rdquo; in library — reuse notes &amp;
+                  animation?
+                </span>
+              </div>
+              <ExerciseGuideCard exercise={suggestedExercise} compact />
+              <div className="flex flex-wrap justify-end gap-1.5">
+                <button
+                  type="button"
+                  disabled={aiLoading}
+                  onClick={() => void handleGenerateAi(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
+                  style={{
+                    border: '1px solid var(--skin-border)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3" />
+                  )}
+                  Generate Different
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExerciseSlug(suggestedExercise.slug);
+                    setAttachedGuide(suggestedExercise);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold uppercase"
+                  style={{
+                    backgroundColor: 'var(--skin-accent)',
+                    color: 'var(--skin-accent-ink)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                >
+                  <Check className="h-3 w-3" /> Reuse This
+                </button>
+              </div>
+            </div>
+          )}
+
+          {type === 'work' && !aiDraft && !attachedGuide && !suggestedExercise && name.trim().length > 1 && (
+            <button
+              type="button"
+              disabled={aiLoading}
+              onClick={() => void handleGenerateAi(false)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 px-3 py-2 text-xs font-bold uppercase disabled:opacity-50"
+              style={{
+                backgroundColor: 'var(--skin-bg)',
+                border: '1.5px dashed var(--skin-border)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            >
+              {aiLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--skin-accent)' }} />
+              )}
               <span>
-                Attach &ldquo;{suggestedExercise.displayName}&rdquo; movement guide &amp; animation?
+                {aiLoading ? 'Generating AI How-To…' : 'Generate AI Notes & Animation'}
               </span>
             </button>
           )}
 
-          {attachedGuide && (
-            <div className="space-y-1.5">
-              <ExerciseGuideCard exercise={attachedGuide} compact />
-              <button
-                type="button"
-                onClick={() => setExerciseSlug(undefined)}
-                className="cursor-pointer text-[11px] underline opacity-75"
-              >
-                Remove movement guide
-              </button>
+          {aiDraft && (
+            <div className="space-y-2">
+              <ExerciseGuideCard exercise={aiDraft} compact />
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={aiLoading || savingLibrary}
+                  onClick={() => void handleGenerateAi(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
+                  style={{
+                    border: '1px solid var(--skin-border)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3" />
+                  )}
+                  Regenerate
+                </button>
+                <button
+                  type="button"
+                  disabled={aiLoading || savingLibrary}
+                  onClick={() => void handleSaveDraftAndAttach()}
+                  className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold uppercase disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--skin-accent)',
+                    color: 'var(--skin-accent-ink)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                >
+                  {savingLibrary ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Save className="h-3 w-3" />
+                  )}
+                  {savingLibrary ? 'Saving…' : 'Save to Library & Attach'}
+                </button>
+              </div>
             </div>
           )}
+
+          {!aiDraft && attachedGuide && (
+            <div className="space-y-1.5">
+              <ExerciseGuideCard exercise={attachedGuide} compact />
+              <div className="flex items-center justify-between text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExerciseSlug(undefined);
+                    setAttachedGuide(null);
+                  }}
+                  className="cursor-pointer underline opacity-75"
+                >
+                  Remove guide
+                </button>
+                <button
+                  type="button"
+                  disabled={aiLoading}
+                  onClick={() => void handleGenerateAi(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 underline opacity-75 disabled:opacity-40"
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3" />
+                  )}
+                  Regenerate
+                </button>
+              </div>
+            </div>
+          )}
+
+          {aiError && <p className="text-[11px] font-semibold text-red-500">{aiError}</p>}
 
           <div className="space-y-1 text-xs font-semibold uppercase">
             <span>Type</span>

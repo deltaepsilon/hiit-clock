@@ -45,6 +45,10 @@ export interface ExerciseGuide {
   steps: string[];
   commonMistakes: string[];
   animStyle: 'squat' | 'push' | 'hinge' | 'plank' | 'cardio' | 'pull' | 'lunge' | 'curl';
+  /** Optional 2-4 custom 64x64 SVG inner-markup pose frames for multi-frame animation. */
+  svgFrames?: string[];
+  /** Timestamp when saved/updated in the shared exercise library. */
+  updatedAt?: number;
 }
 
 export const EXERCISE_CATALOG: readonly ExerciseGuide[] = [

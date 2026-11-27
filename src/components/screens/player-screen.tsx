@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PlayerHowToPanel } from '@/components/player-how-to-panel';
+import { useCallback, useEffect, useState } from 'react';
+import { PlayerHowToPanel, type GuideStatus } from '@/components/player-how-to-panel';
 import { SessionLogger } from '@/components/session-logger';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
 import { useSettings } from '@/core/settings-provider';
@@ -11,6 +11,11 @@ import { useTimerEngine } from '@/core/use-timer-engine';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import { trackEvent } from '@/lib/analytics';
 import { useActiveSkin } from '@/skins/registry';
+
+interface ResolvedGuideEntry {
+  guide: ExerciseGuide;
+  status: GuideStatus;
+}
 
 export function PlayerScreen({
   initialTimer,
@@ -26,8 +31,9 @@ export function PlayerScreen({
   const [timer, setTimer] = useState<Timer | null>(initialTimer);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [logSession, setLogSession] = useState<WorkoutSession | null>(null);
-  const [aiGuides, setAiGuides] = useState<Record<string, ExerciseGuide>>({});
+  const [guidesByKey, setGuidesByKey] = useState<Record<string, ResolvedGuideEntry>>({});
   const [aiLoading, setAiLoading] = useState(false);
+  const [savingToLibrary, setSavingToLibrary] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,54 +57,162 @@ export function PlayerScreen({
   const onComplete = useCallback(() => {
     if (timer) {
       trackEvent('timer_complete', { timer_id: timer.id, skin: skin.id });
-      setLogSession(createSessionFromTimer(timer, timer.periods.reduce((s, p) => s + p.totalSeconds, 0)));
+      const totalDuration = timer.periods.reduce((s, p) => s + (Number(p.totalSeconds) || 0), 0);
+      setLogSession(createSessionFromTimer(timer, totalDuration));
     }
   }, [timer, skin.id]);
 
   const engine = useTimerEngine({ timer, settings, onStart, onComplete });
 
   const activePeriod = engine.snapshot.period;
-  const activeKey = (activePeriod?.name || timer?.name || '').trim().toLowerCase();
+  const activeKey = (activePeriod?.exerciseSlug || activePeriod?.name || timer?.name || '')
+    .trim()
+    .toLowerCase();
 
-  const activeGuide = useMemo(() => {
-    if (!activePeriod) return null;
-    if (aiGuides[activeKey]) return aiGuides[activeKey];
-    if (activePeriod.type !== 'work') return null;
-    return getExerciseBySlug(activePeriod.exerciseSlug) ?? lookupCachedExercise(activePeriod.name);
-  }, [activePeriod, activeKey, aiGuides]);
-
-  const handleGenerateAiHowTo = useCallback(async () => {
-    const targetName = (activePeriod?.name || timer?.name || '').trim();
-    if (!targetName || aiLoading) return;
-    setAiLoading(true);
+  // Resolve guide from catalog or shared Firestore exercise library when HOW TO tab is open
+  useEffect(() => {
     setAiError(null);
-    try {
-      const res = await fetch('/api/ai/classify-exercise', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: targetName }),
-      });
-      const data = (await res.json()) as {
-        isExercise?: boolean;
-        exercise?: ExerciseGuide;
-        error?: string;
-        note?: string;
-      };
-      if (!res.ok) {
-        setAiError(data.error || 'Could not generate AI how-to.');
+    if (engine.readoutMode !== 'HOWTO' || !activePeriod || activePeriod.type !== 'work') return;
+    if (!activeKey || guidesByKey[activeKey]) return;
+
+    let cancelled = false;
+    const slug = activePeriod.exerciseSlug;
+
+    // 1. Check explicit attached slug in local catalog first
+    if (slug) {
+      const fromCatalog = getExerciseBySlug(slug);
+      if (fromCatalog) {
+        setGuidesByKey(prev => ({
+          ...prev,
+          [activeKey]: { guide: fromCatalog, status: 'saved' },
+        }));
         return;
       }
-      if (data.isExercise && data.exercise) {
-        setAiGuides(prev => ({ ...prev, [activeKey]: data.exercise! }));
-      } else {
-        setAiError(data.note || `"${targetName}" doesn't look like a specific exercise movement.`);
-      }
-    } catch {
-      setAiError('Network error while generating AI how-to.');
-    } finally {
-      setAiLoading(false);
+      // Fetch custom saved slug from shared Firestore library
+      fetch(`/api/exercises?slug=${encodeURIComponent(slug)}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then((data: { exercise?: ExerciseGuide | null } | null) => {
+          if (!cancelled && data?.exercise) {
+            setGuidesByKey(prev => ({
+              ...prev,
+              [activeKey]: { guide: data.exercise!, status: 'saved' },
+            }));
+          }
+        })
+        .catch(() => {});
+      return;
     }
-  }, [activePeriod?.name, timer?.name, activeKey, aiLoading]);
+
+    // 2. Otherwise search shared library + catalog for a similar exercise to prompt reuse
+    fetch(`/api/exercises?q=${encodeURIComponent(activePeriod.name)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then((data: { bestMatch?: ExerciseGuide | null } | null) => {
+        if (cancelled) return;
+        const match = data?.bestMatch ?? lookupCachedExercise(activePeriod.name);
+        if (match) {
+          setGuidesByKey(prev => ({
+            ...prev,
+            [activeKey]: { guide: match, status: 'suggested' },
+          }));
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        const local = lookupCachedExercise(activePeriod.name);
+        if (local) {
+          setGuidesByKey(prev => ({
+            ...prev,
+            [activeKey]: { guide: local, status: 'suggested' },
+          }));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [engine.readoutMode, activePeriod, activeKey, guidesByKey]);
+
+  const resolvedEntry = guidesByKey[activeKey] ?? null;
+
+  const handleAcceptSuggestion = useCallback(() => {
+    if (!activeKey || !resolvedEntry) return;
+    setGuidesByKey(prev => ({
+      ...prev,
+      [activeKey]: { ...resolvedEntry, status: 'saved' },
+    }));
+  }, [activeKey, resolvedEntry]);
+
+  const handleGenerateAiHowTo = useCallback(
+    async (forceRegenerate = false) => {
+      const targetName = (activePeriod?.name || timer?.name || '').trim();
+      if (!targetName || aiLoading) return;
+      setAiLoading(true);
+      setAiError(null);
+      try {
+        const res = await fetch('/api/ai/classify-exercise', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: targetName, forceRegenerate }),
+        });
+        const data = (await res.json()) as {
+          isExercise?: boolean;
+          exercise?: ExerciseGuide;
+          source?: string;
+          error?: string;
+          note?: string;
+        };
+        if (!res.ok) {
+          setAiError(data.error || 'Could not generate AI how-to.');
+          return;
+        }
+        if (data.isExercise && data.exercise) {
+          setGuidesByKey(prev => ({
+            ...prev,
+            [activeKey]: {
+              guide: data.exercise!,
+              status: data.source === 'gemini' ? 'draft' : 'suggested',
+            },
+          }));
+        } else {
+          setAiError(data.note || `"${targetName}" doesn't look like a specific exercise movement.`);
+        }
+      } catch {
+        setAiError('Network error while generating AI how-to.');
+      } finally {
+        setAiLoading(false);
+      }
+    },
+    [activePeriod?.name, timer?.name, activeKey, aiLoading]
+  );
+
+  const handleSaveToLibrary = useCallback(async () => {
+    if (!resolvedEntry || savingToLibrary) return;
+    setSavingToLibrary(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/exercises', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exercise: resolvedEntry.guide }),
+      });
+      const data = (await res.json()) as { exercise?: ExerciseGuide; error?: string };
+      if (!res.ok) {
+        setAiError(data.error || 'Could not save to exercise library.');
+        return;
+      }
+      setGuidesByKey(prev => ({
+        ...prev,
+        [activeKey]: {
+          guide: data.exercise ?? resolvedEntry.guide,
+          status: 'saved',
+        },
+      }));
+    } catch {
+      setAiError('Network error while saving to exercise library.');
+    } finally {
+      setSavingToLibrary(false);
+    }
+  }, [resolvedEntry, savingToLibrary, activeKey]);
 
   const handleShare = useCallback(async () => {
     if (!timer) return;
@@ -134,10 +248,14 @@ export function PlayerScreen({
     <PlayerHowToPanel
       timer={timer}
       activePeriod={activePeriod}
-      guide={activeGuide}
+      guide={resolvedEntry?.guide ?? null}
+      guideStatus={resolvedEntry?.status ?? 'none'}
       aiLoading={aiLoading}
+      savingToLibrary={savingToLibrary}
       aiError={aiError}
+      onAcceptSuggestion={handleAcceptSuggestion}
       onGenerateAi={handleGenerateAiHowTo}
+      onSaveToLibrary={handleSaveToLibrary}
     />
   );
 
