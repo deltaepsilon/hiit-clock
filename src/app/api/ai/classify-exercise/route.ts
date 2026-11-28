@@ -95,40 +95,54 @@ Rules:
 - steps: 3 to 4 crisp, actionable form cues.`;
 
     const notesUserPrompt = `Generate form notes for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`;
-    const svgUserPrompt = `**Exercise Input:**\nExercise: ${rawName}${extraHint ? `\nAdditional description: ${extraHint}` : ''}`;
 
     const notesTemperature = forceRegenerate ? 0.55 : 0.25;
     const svgTemperature = 0.35;
-    const svgThinkingBudget = 1024;
+    const svgThinkingBudget = 2048;
     const svgTimeoutMs = 45_000;
-    const svgStartedAt = Date.now();
 
-    const [notesCall, svgCall] = await Promise.all([
-      callGeminiJsonWithMeta<{
-        isExercise: boolean;
-        exercise?: ExerciseGuide;
-      }>({
-        systemInstruction: notesSystemPrompt,
-        turns: [{ role: 'user', text: notesUserPrompt }],
-        temperature: notesTemperature,
-        thinkingBudget: 0,
-      }),
-      callGeminiTextWithMeta({
-        systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
-        turns: [{ role: 'user', text: svgUserPrompt }],
-        temperature: svgTemperature,
-        thinkingBudget: svgThinkingBudget,
-        timeoutMs: svgTimeoutMs,
-      })
-        .then(res => ({ ok: true as const, ...res }))
-        .catch(err => ({
-          ok: false as const,
-          error: err instanceof Error ? err.message : 'SVG generation failed',
-          durationMs: Date.now() - svgStartedAt,
-        })),
-    ]);
+    // 1. Generate coaching notes first (~1.5s) so the SVG engine gets exact posture cues (e.g. "Lie on a flat bench...")
+    const notesCall = await callGeminiJsonWithMeta<{
+      isExercise: boolean;
+      exercise?: ExerciseGuide;
+    }>({
+      systemInstruction: notesSystemPrompt,
+      turns: [{ role: 'user', text: notesUserPrompt }],
+      temperature: notesTemperature,
+      thinkingBudget: 0,
+    });
 
     const notesResult = notesCall.data;
+    const svgExerciseInput = [
+      `Exercise: ${notesResult.exercise?.displayName || rawName}`,
+      extraHint ? `Additional description: ${extraHint}` : '',
+      notesResult.exercise?.shortCue ? `Coaching cue: ${notesResult.exercise.shortCue}` : '',
+      notesResult.exercise?.steps?.length
+        ? `Steps: ${notesResult.exercise.steps.slice(0, 4).join(' ')}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const svgUserPrompt = `**Exercise Input:**\n${svgExerciseInput}`;
+
+    // 2. Generate the biomechanical SMIL SVG with full posture & step context
+    const svgStartedAt = Date.now();
+    const svgCall = notesResult.isExercise
+      ? await callGeminiTextWithMeta({
+          systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
+          turns: [{ role: 'user', text: svgUserPrompt }],
+          temperature: svgTemperature,
+          thinkingBudget: svgThinkingBudget,
+          timeoutMs: svgTimeoutMs,
+        })
+          .then(res => ({ ok: true as const, ...res }))
+          .catch(err => ({
+            ok: false as const,
+            error: err instanceof Error ? err.message : 'SVG generation failed',
+            durationMs: Date.now() - svgStartedAt,
+          }))
+      : { ok: false as const, error: 'Skipped (not an exercise)', durationMs: 0 };
+
     const svgDiagnosis = svgCall.ok ? diagnoseAnimatedSvg(svgCall.text) : { svg: null, reason: svgCall.error };
 
     if (notesResult.isExercise && notesResult.exercise) {

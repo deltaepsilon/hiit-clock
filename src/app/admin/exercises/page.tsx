@@ -881,20 +881,40 @@ export default function AdminExercisesPage() {
                   />
                 </label>
 
-                <label className="block space-y-1 text-xs font-bold uppercase">
-                  <span>Steps (one per line)</span>
+                <div className="space-y-1 text-xs font-bold uppercase">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Steps (one per line)</span>
+                    <button
+                      type="button"
+                      disabled={notesLoading}
+                      onClick={() => void handleRegenerateNotes()}
+                      className="inline-flex cursor-pointer items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase opacity-80 hover:opacity-100 disabled:opacity-40"
+                      style={{
+                        backgroundColor: 'var(--skin-bg)',
+                        border: '1px solid var(--skin-border)',
+                        borderRadius: 'var(--skin-radius)',
+                      }}
+                    >
+                      {notesLoading ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3 w-3" />
+                      )}
+                      <span>Regen Notes</span>
+                    </button>
+                  </div>
                   <textarea
                     rows={4}
                     value={editStepsText}
                     onChange={e => setEditStepsText(e.target.value)}
-                    className="w-full px-3 py-2 text-xs"
+                    className="w-full px-3 py-2 text-xs font-normal normal-case"
                     style={{
                       backgroundColor: 'var(--skin-bg)',
                       border: '1.5px solid var(--skin-border)',
                       borderRadius: 'var(--skin-radius)',
                     }}
                   />
-                </label>
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase">
                   <span>Status:</span>
@@ -921,13 +941,13 @@ export default function AdminExercisesPage() {
 
             <div className="space-y-1.5">
               <label className="block space-y-1 text-xs font-bold uppercase">
-                <span>Additional Generation Description (Optional)</span>
+                <span>Animation Prompt Hint (Optional)</span>
                 <div className="flex flex-wrap gap-2">
                   <input
                     type="text"
                     value={promptHint}
                     onChange={e => setPromptHint(e.target.value)}
-                    placeholder='e.g. "standing, pass kettlebell clockwise around waist"'
+                    placeholder='e.g. "lying flat on bench, pressing barbell straight up from chest"'
                     className="min-w-0 flex-1 px-3 py-2 text-xs font-normal normal-case"
                     style={{
                       backgroundColor: 'var(--skin-bg)',
@@ -937,21 +957,24 @@ export default function AdminExercisesPage() {
                   />
                   <button
                     type="button"
-                    disabled={notesLoading}
-                    onClick={() => void handleRegenerateNotes()}
-                    className="inline-flex cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-bold uppercase disabled:opacity-50"
+                    disabled={animLoading}
+                    onClick={() => void handleGenerateAnimations()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-[11px] font-extrabold uppercase disabled:opacity-50"
                     style={{
-                      backgroundColor: 'var(--skin-bg)',
+                      backgroundColor: 'var(--skin-accent)',
+                      color: 'var(--skin-accent-ink)',
                       border: '1.5px solid var(--skin-border)',
                       borderRadius: 'var(--skin-radius)',
                     }}
                   >
-                    {notesLoading ? (
+                    {animLoading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <RefreshCw className="h-3.5 w-3.5" />
+                      <Film className="h-3.5 w-3.5" />
                     )}
-                    <span>Regen Notes</span>
+                    <span>
+                      {animOptions.length > 0 ? '+3 Animations' : 'Generate 3 Animations'}
+                    </span>
                   </button>
                 </div>
               </label>

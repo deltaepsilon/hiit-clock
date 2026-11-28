@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
 
   const batchNum = Math.floor((body.existingCount ?? 0) / requestedCount) + 1;
   const temperature = batchNum > 1 ? 0.55 : 0.35;
-  const thinkingBudget = 1024;
+  const thinkingBudget = 2048;
   const timeoutMs = 45_000;
 
   const exerciseInput = [
