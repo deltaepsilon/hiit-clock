@@ -32,6 +32,8 @@ export type MuscleGroup =
   | 'obliques'
   | 'lower-back';
 
+export type ExerciseTriageStatus = 'pending' | 'approved' | 'rejected';
+
 export interface ExerciseGuide {
   slug: string;
   displayName: string;
@@ -47,6 +49,10 @@ export interface ExerciseGuide {
   animStyle: 'squat' | 'push' | 'hinge' | 'plank' | 'cardio' | 'pull' | 'lunge' | 'curl';
   /** Optional 2-4 custom 64x64 SVG inner-markup pose frames for multi-frame animation. */
   svgFrames?: string[];
+  /** Triage state for admin review of generated animations & notes. */
+  triageStatus?: ExerciseTriageStatus;
+  /** Timestamp when first created in the shared exercise library. */
+  createdAt?: number;
   /** Timestamp when saved/updated in the shared exercise library. */
   updatedAt?: number;
 }

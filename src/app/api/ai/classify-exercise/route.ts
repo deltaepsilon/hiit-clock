@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { EQUIPMENT_CATALOG } from '@/data/equipment';
 import { EXERCISE_CATALOG, type ExerciseGuide } from '@/data/exercises';
-import { findSimilarExercises, slugifyExerciseName } from '@/lib/exercise-library';
+import {
+  findSimilarExercises,
+  getExerciseFromLibrary,
+  saveExerciseToLibrary,
+  slugifyExerciseName,
+} from '@/lib/exercise-library';
 import { callGeminiJson, checkRateLimit, isGeminiConfigured } from '@/lib/gemini';
 
 const GENERIC_NOISE_RE =
@@ -96,6 +101,11 @@ Rules:
       result.exercise.slug = slugifyExerciseName(result.exercise.slug || rawName);
       if (!result.exercise.aliases?.includes(rawName.toLowerCase())) {
         result.exercise.aliases = [...(result.exercise.aliases ?? []), rawName.toLowerCase()];
+      }
+      // Auto-queue newly generated animations into admin triage (without overwriting an already-approved entry)
+      const existing = await getExerciseFromLibrary(result.exercise.slug).catch(() => null);
+      if (!existing || existing.source !== 'library' || existing.guide.triageStatus !== 'approved') {
+        await saveExerciseToLibrary(result.exercise, { triageStatus: 'pending' }).catch(() => {});
       }
     }
 

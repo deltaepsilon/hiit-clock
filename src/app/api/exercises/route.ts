@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const saved = await saveExerciseToLibrary(body.exercise);
+    const saved = await saveExerciseToLibrary(body.exercise, { triageStatus: 'pending' });
     return NextResponse.json({ exercise: saved, source: 'library' });
   } catch (err) {
     return NextResponse.json(

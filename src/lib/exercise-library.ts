@@ -3,6 +3,7 @@ import {
   EXERCISE_CATALOG,
   type BodyRegion,
   type ExerciseGuide,
+  type ExerciseTriageStatus,
   type MovementPattern,
   type MuscleGroup,
 } from '@/data/exercises';
@@ -125,6 +126,12 @@ function parseFirestoreDoc(
     validAnimStyles.has(rawStyle) ? rawStyle : 'squat'
   ) as ExerciseGuide['animStyle'];
 
+  const rawTriage = fields.triageStatus?.stringValue;
+  const triageStatus: ExerciseTriageStatus =
+    rawTriage === 'approved' || rawTriage === 'rejected' || rawTriage === 'pending'
+      ? rawTriage
+      : 'pending';
+
   return {
     slug,
     displayName,
@@ -139,6 +146,8 @@ function parseFirestoreDoc(
     commonMistakes: readStrArray(fields.commonMistakes),
     animStyle,
     ...(svgFrames.length >= 2 ? { svgFrames } : {}),
+    triageStatus,
+    createdAt: Number(fields.createdAt?.integerValue || fields.createdAt?.doubleValue || 0) || undefined,
     updatedAt: Number(fields.updatedAt?.integerValue || fields.updatedAt?.doubleValue || 0) || undefined,
   };
 }
@@ -214,6 +223,7 @@ export async function findSimilarExercises(
 
   for (const entry of merged.values()) {
     const g = entry.guide;
+    if (g.triageStatus === 'rejected') continue;
     const nameLower = g.displayName.toLowerCase();
     const aliasesLower = g.aliases.map(a => a.toLowerCase());
     let score = 0;
@@ -235,7 +245,7 @@ export async function findSimilarExercises(
     }
 
     if (score >= 25) {
-      // Slight preference for community-saved library entries with custom SVG frames
+      if (g.triageStatus === 'approved') score += 5;
       if (entry.source === 'library') score += 3;
       if (g.svgFrames && g.svgFrames.length >= 2) score += 2;
       scored.push({ ...entry, score });
@@ -246,7 +256,62 @@ export async function findSimilarExercises(
   return scored.slice(0, limit);
 }
 
-export async function saveExerciseToLibrary(raw: ExerciseGuide): Promise<ExerciseGuide> {
+export async function listAllLibraryExercises(): Promise<
+  Array<ExerciseGuide & { source: 'library' | 'catalog'; triageStatus: ExerciseTriageStatus }>
+> {
+  const library = await loadSharedLibrary();
+  const merged = new Map<
+    string,
+    ExerciseGuide & { source: 'library' | 'catalog'; triageStatus: ExerciseTriageStatus }
+  >();
+
+  for (const item of EXERCISE_CATALOG) {
+    merged.set(item.slug, {
+      ...item,
+      source: 'catalog',
+      triageStatus: 'approved',
+      createdAt: item.createdAt ?? 0,
+      updatedAt: item.updatedAt ?? 0,
+    });
+  }
+
+  for (const [slug, guide] of library.entries()) {
+    merged.set(slug, {
+      ...guide,
+      source: 'library',
+      triageStatus: guide.triageStatus ?? 'pending',
+      createdAt: guide.createdAt ?? guide.updatedAt ?? 0,
+      updatedAt: guide.updatedAt ?? guide.createdAt ?? 0,
+    });
+  }
+
+  return Array.from(merged.values());
+}
+
+export async function deleteExerciseFromLibrary(slug: string): Promise<void> {
+  const clean = slugifyExerciseName(slug);
+  if (!clean) return;
+  const library = await loadSharedLibrary();
+  library.delete(clean);
+
+  const token = await getServerAccessToken();
+  if (token) {
+    const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/exercises/${encodeURIComponent(clean)}`;
+    await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'x-goog-user-project': PROJECT_ID,
+      },
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => {});
+  }
+}
+
+export async function saveExerciseToLibrary(
+  raw: ExerciseGuide,
+  options?: { triageStatus?: ExerciseTriageStatus }
+): Promise<ExerciseGuide> {
   const slug = slugifyExerciseName(raw.slug || raw.displayName);
   if (!slug) throw new Error('Exercise slug or displayName is required.');
 
@@ -254,6 +319,12 @@ export async function saveExerciseToLibrary(raw: ExerciseGuide): Promise<Exercis
     .map(sanitizeSvgFrameServer)
     .filter((f): f is string => Boolean(f))
     .slice(0, 4);
+
+  const library = await loadSharedLibrary();
+  const existing = library.get(slug);
+  const now = Date.now();
+  const triageStatus: ExerciseTriageStatus =
+    options?.triageStatus ?? raw.triageStatus ?? existing?.triageStatus ?? 'pending';
 
   const normalized: ExerciseGuide = {
     slug,
@@ -269,11 +340,11 @@ export async function saveExerciseToLibrary(raw: ExerciseGuide): Promise<Exercis
     commonMistakes: (raw.commonMistakes ?? []).map(s => s.trim()).filter(Boolean).slice(0, 5),
     animStyle: raw.animStyle || 'squat',
     ...(cleanFrames.length >= 2 ? { svgFrames: cleanFrames } : {}),
-    updatedAt: Date.now(),
+    triageStatus,
+    createdAt: existing?.createdAt ?? raw.createdAt ?? now,
+    updatedAt: now,
   };
 
-  // Update in-memory cache immediately even if offline
-  const library = await loadSharedLibrary();
   library.set(slug, normalized);
 
   const token = await getServerAccessToken();
@@ -292,7 +363,9 @@ export async function saveExerciseToLibrary(raw: ExerciseGuide): Promise<Exercis
       steps: toStrArrayVal(normalized.steps),
       commonMistakes: toStrArrayVal(normalized.commonMistakes),
       animStyle: { stringValue: normalized.animStyle },
-      updatedAt: { integerValue: String(normalized.updatedAt) },
+      triageStatus: { stringValue: normalized.triageStatus ?? 'pending' },
+      createdAt: { integerValue: String(normalized.createdAt ?? now) },
+      updatedAt: { integerValue: String(normalized.updatedAt ?? now) },
     };
     if (normalized.svgFrames && normalized.svgFrames.length >= 2) {
       fields.svgFrames = toStrArrayVal(normalized.svgFrames);

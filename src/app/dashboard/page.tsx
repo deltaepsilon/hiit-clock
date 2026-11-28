@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Download, Dumbbell, History, Palette } from 'lucide-react';
+import { Download, Dumbbell, History, Palette, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/core/auth-provider';
 import { fetchUserGyms, loadLocalGyms, type UserGym } from '@/core/gyms-store';
@@ -9,6 +9,7 @@ import { fetchUserTimers, loadLocalTimers } from '@/core/timers-store';
 import type { Timer } from '@/core/types';
 import { checkGymCompatibility } from '@/data/equipment';
 import { ALL_PRESETS } from '@/data/presets';
+import { isAdminEmail } from '@/lib/admin-auth';
 import type { PublicWorkoutSummary } from '@/lib/public-search-index';
 import { useActiveSkin } from '@/skins/registry';
 import { useSkin } from '@/skins/skin-provider';
@@ -188,6 +189,11 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3 font-bold">
+          {isAdminEmail(user?.email) && (
+            <Link href="/admin" className="inline-flex items-center gap-1 underline">
+              <ShieldCheck className="h-3.5 w-3.5" /> Admin
+            </Link>
+          )}
           <button
             type="button"
             onClick={openSkinPicker}

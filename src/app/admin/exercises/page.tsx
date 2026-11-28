@@ -1,0 +1,737 @@
+'use client';
+
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Edit3,
+  Film,
+  Loader2,
+  Save,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
+import { AnimationOptionPicker } from '@/components/animation-option-picker';
+import { ExerciseLoopSvg } from '@/components/exercise-guide-card';
+import { useAuth } from '@/core/auth-provider';
+import type { ExerciseGuide, ExerciseTriageStatus } from '@/data/exercises';
+
+type AdminExerciseRow = ExerciseGuide & {
+  source: 'library' | 'catalog';
+  triageStatus: ExerciseTriageStatus;
+};
+
+interface AdminListResponse {
+  items: AdminExerciseRow[];
+  counts: { all: number; pending: number; approved: number; rejected: number };
+  pagination: { page: number; pageSize: number; total: number; totalPages: number };
+}
+
+type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
+type SortMode = 'recent' | 'name';
+
+function formatTimestamp(ts?: number): string {
+  if (!ts) return 'Built-in';
+  try {
+    return new Date(ts).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '—';
+  }
+}
+
+export default function AdminExercisesPage() {
+  const { user } = useAuth();
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending');
+  const [sortMode, setSortMode] = useState<SortMode>('recent');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<AdminListResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Edit modal state
+  const [editing, setEditing] = useState<AdminExerciseRow | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editCue, setEditCue] = useState('');
+  const [editStepsText, setEditStepsText] = useState('');
+  const [editStatus, setEditStatus] = useState<ExerciseTriageStatus>('approved');
+  const [editSvgFrames, setEditSvgFrames] = useState<string[] | undefined>(undefined);
+  const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
+  const [animLoading, setAnimLoading] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const fetchList = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const token = await user.getIdToken();
+      const params = new URLSearchParams({
+        status: statusFilter,
+        sort: sortMode,
+        page: String(page),
+        pageSize: '10',
+      });
+      if (query.trim()) params.set('q', query.trim());
+
+      const res = await fetch(`/api/admin/exercises?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(err.error || 'Failed to load exercises.');
+        return;
+      }
+      const json = (await res.json()) as AdminListResponse;
+      setData(json);
+    } catch {
+      setError('Network error while loading exercises.');
+    } finally {
+      setLoading(false);
+    }
+  }, [user, statusFilter, sortMode, page, query]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      void fetchList();
+    }, 150);
+    return () => window.clearTimeout(id);
+  }, [fetchList]);
+
+  function openEditor(row: AdminExerciseRow) {
+    setEditing(row);
+    setEditName(row.displayName);
+    setEditCue(row.shortCue);
+    setEditStepsText((row.steps ?? []).join('\n'));
+    setEditStatus(row.triageStatus);
+    setEditSvgFrames(row.svgFrames);
+    setAnimOptions([]);
+    setError(null);
+  }
+
+  async function handleQuickStatus(row: AdminExerciseRow, nextStatus: ExerciseTriageStatus) {
+    if (!user || busySlug) return;
+    setBusySlug(row.slug);
+    setError(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admin/exercises', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          exercise: row,
+          triageStatus: nextStatus,
+        }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(err.error || 'Failed to update status.');
+        return;
+      }
+      await fetchList();
+    } finally {
+      setBusySlug(null);
+    }
+  }
+
+  async function handleDelete(row: AdminExerciseRow) {
+    if (!user || busySlug) return;
+    setBusySlug(row.slug);
+    setError(null);
+    try {
+      const token = await user.getIdToken();
+      await fetch(`/api/admin/exercises?slug=${encodeURIComponent(row.slug)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await fetchList();
+    } finally {
+      setBusySlug(null);
+    }
+  }
+
+  async function handleGenerateAnimations() {
+    if (!editing || animLoading) return;
+    setAnimLoading(true);
+    setError(null);
+    try {
+      const steps = editStepsText
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+      const res = await fetch('/api/ai/exercise-animations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editName.trim() || editing.displayName,
+          shortCue: editCue.trim(),
+          steps,
+          existingCount: animOptions.length,
+        }),
+      });
+      const json = (await res.json()) as { options?: AnimationOption[]; error?: string };
+      if (!res.ok || !json.options?.length) {
+        setError(json.error || 'Could not generate animation options.');
+        return;
+      }
+      setAnimOptions(prev => [...prev, ...json.options!]);
+    } catch {
+      setError('Network error while generating animations.');
+    } finally {
+      setAnimLoading(false);
+    }
+  }
+
+  async function handleSaveEdit(overrideStatus?: ExerciseTriageStatus) {
+    if (!user || !editing || savingEdit) return;
+    setSavingEdit(true);
+    setError(null);
+    try {
+      const token = await user.getIdToken();
+      const steps = editStepsText
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+      const nextStatus = overrideStatus ?? editStatus;
+      const updated: ExerciseGuide = {
+        ...editing,
+        displayName: editName.trim() || editing.displayName,
+        shortCue: editCue.trim(),
+        steps,
+        svgFrames: editSvgFrames,
+        triageStatus: nextStatus,
+      };
+      const res = await fetch('/api/admin/exercises', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ exercise: updated, triageStatus: nextStatus }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(err.error || 'Failed to save changes.');
+        return;
+      }
+      setEditing(null);
+      await fetchList();
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  const counts = data?.counts ?? { all: 0, pending: 0, approved: 0, rejected: 0 };
+  const pagination = data?.pagination ?? { page: 1, pageSize: 10, total: 0, totalPages: 1 };
+
+  const filterButtons: Array<{ id: StatusFilter; label: string; count: number }> = [
+    { id: 'pending', label: 'Unapproved (Triage)', count: counts.pending },
+    { id: 'approved', label: 'Approved', count: counts.approved },
+    { id: 'all', label: 'All', count: counts.all },
+    { id: 'rejected', label: 'Rejected', count: counts.rejected },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1
+            className="text-3xl font-extrabold uppercase"
+            style={{ fontFamily: 'var(--skin-font-display)' }}
+          >
+            Exercise How-To Triage
+          </h1>
+          <p className="text-xs opacity-75">
+            Newly AI-generated notes and multi-frame SVG animations land in Triage until approved.
+          </p>
+        </div>
+      </div>
+
+      {/* Top Filter + Sort + Search Bar */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 p-3.5"
+        style={{
+          backgroundColor: 'var(--skin-surface)',
+          border: '1.5px solid var(--skin-border)',
+          borderRadius: 'var(--skin-radius)',
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          {filterButtons.map(btn => {
+            const active = statusFilter === btn.id;
+            return (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(btn.id);
+                  setPage(1);
+                }}
+                className="cursor-pointer px-3 py-1.5 text-xs font-bold uppercase"
+                style={{
+                  backgroundColor: active ? 'var(--skin-accent)' : 'var(--skin-bg)',
+                  color: active ? 'var(--skin-accent-ink)' : 'var(--skin-ink)',
+                  border: '1.5px solid var(--skin-border)',
+                  borderRadius: 'var(--skin-radius)',
+                }}
+              >
+                {btn.label} ({btn.count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-60" />
+            <input
+              type="text"
+              value={query}
+              onChange={e => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Filter exercises…"
+              className="py-1.5 pl-8 pr-3 text-xs outline-none"
+              style={{
+                backgroundColor: 'var(--skin-bg)',
+                color: 'var(--skin-ink)',
+                border: '1.5px solid var(--skin-border)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSortMode(prev => (prev === 'recent' ? 'name' : 'recent'));
+              setPage(1);
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase"
+            style={{
+              backgroundColor: 'var(--skin-bg)',
+              color: 'var(--skin-ink)',
+              border: '1.5px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+            }}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            <span>Sort: {sortMode === 'recent' ? 'Recently Generated' : 'Name (A–Z)'}</span>
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded border border-red-500/60 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-500">
+          {error}
+        </div>
+      )}
+
+      {/* Paginated Triage Table */}
+      <div
+        className="overflow-x-auto"
+        style={{
+          backgroundColor: 'var(--skin-surface)',
+          border: '1.5px solid var(--skin-border)',
+          borderRadius: 'var(--skin-radius)',
+        }}
+      >
+        <table className="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr
+              className="border-b text-[10px] font-extrabold tracking-wider uppercase opacity-75"
+              style={{ borderColor: 'var(--skin-border)' }}
+            >
+              <th className="p-3">Animation</th>
+              <th className="p-3">Exercise</th>
+              <th className="p-3">Status</th>
+              <th className="p-3">Notes / Cue</th>
+              <th className="p-3">Updated</th>
+              <th className="p-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: 'var(--skin-border)' }}>
+            {loading && !data ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center opacity-70">
+                  Loading exercise library…
+                </td>
+              </tr>
+            ) : (data?.items ?? []).length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center opacity-70">
+                  No exercises match this filter.
+                </td>
+              </tr>
+            ) : (
+              (data?.items ?? []).map(row => {
+                const isBusy = busySlug === row.slug;
+                return (
+                  <tr key={row.slug} className="align-top">
+                    <td className="p-3">
+                      <ExerciseLoopSvg
+                        style={row.animStyle}
+                        svgFrames={row.svgFrames}
+                        size={64}
+                      />
+                    </td>
+                    <td className="p-3">
+                      <div className="text-sm font-extrabold uppercase">{row.displayName}</div>
+                      <div className="font-mono text-[10px] opacity-65">{row.slug}</div>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
+                          style={{
+                            backgroundColor: 'var(--skin-bg)',
+                            border: '1px solid var(--skin-border)',
+                          }}
+                        >
+                          {row.source}
+                        </span>
+                        {row.svgFrames && row.svgFrames.length >= 2 && (
+                          <span
+                            className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
+                            style={{
+                              backgroundColor: 'var(--skin-bg)',
+                              border: '1px solid var(--skin-border)',
+                            }}
+                          >
+                            {row.svgFrames.length}f custom SVG
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase"
+                        style={{
+                          backgroundColor:
+                            row.triageStatus === 'approved'
+                              ? '#16a34a'
+                              : row.triageStatus === 'rejected'
+                                ? '#dc2626'
+                                : '#d97706',
+                          color: '#ffffff',
+                        }}
+                      >
+                        {row.triageStatus === 'pending' ? 'Triage' : row.triageStatus}
+                      </span>
+                    </td>
+                    <td className="max-w-xs p-3">
+                      <p className="line-clamp-2 leading-snug">{row.shortCue || '—'}</p>
+                      <div className="mt-1 text-[10px] opacity-65">
+                        {row.steps.length} step{row.steps.length === 1 ? '' : 's'}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap p-3 text-[11px] opacity-75">
+                      {formatTimestamp(row.updatedAt)}
+                    </td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        {row.triageStatus !== 'approved' ? (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleQuickStatus(row, 'approved')}
+                            className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold uppercase disabled:opacity-50"
+                            style={{
+                              backgroundColor: '#16a34a',
+                              color: '#ffffff',
+                              borderRadius: 'var(--skin-radius)',
+                            }}
+                          >
+                            <Check className="h-3 w-3" /> Approve
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleQuickStatus(row, 'pending')}
+                            className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
+                            style={{
+                              backgroundColor: 'var(--skin-bg)',
+                              border: '1px solid var(--skin-border)',
+                              borderRadius: 'var(--skin-radius)',
+                            }}
+                          >
+                            Unapprove
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditor(row)}
+                          className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase"
+                          style={{
+                            backgroundColor: 'var(--skin-bg)',
+                            border: '1px solid var(--skin-border)',
+                            borderRadius: 'var(--skin-radius)',
+                          }}
+                        >
+                          <Edit3 className="h-3 w-3" /> Edit
+                        </button>
+                        {row.source === 'library' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleDelete(row)}
+                            aria-label={`Delete ${row.displayName}`}
+                            className="inline-flex cursor-pointer items-center justify-center p-1.5 text-red-500 hover:bg-red-500/10 disabled:opacity-50"
+                            style={{ borderRadius: 'var(--skin-radius)' }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination Bar */}
+      <div className="flex items-center justify-between text-xs font-bold">
+        <span className="opacity-75">
+          Showing {data?.items.length ?? 0} of {pagination.total} exercises
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={pagination.page <= 1 || loading}
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            className="inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 uppercase disabled:opacity-40"
+            style={{
+              backgroundColor: 'var(--skin-surface)',
+              border: '1.5px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+            }}
+          >
+            <ChevronLeft className="h-3.5 w-3.5" /> Prev
+          </button>
+          <span>
+            Page {pagination.page} / {pagination.totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={pagination.page >= pagination.totalPages || loading}
+            onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
+            className="inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 uppercase disabled:opacity-40"
+            style={{
+              backgroundColor: 'var(--skin-surface)',
+              border: '1.5px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+            }}
+          >
+            Next <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Admin Exercise Editor Modal */}
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Edit ${editing.displayName}`}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5"
+            style={{
+              backgroundColor: 'var(--skin-surface)',
+              color: 'var(--skin-ink)',
+              border: '2px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+              boxShadow: 'var(--skin-shadow)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                className="text-xl font-extrabold uppercase"
+                style={{ fontFamily: 'var(--skin-font-display)' }}
+              >
+                Edit: {editing.displayName}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label="Close editor"
+                className="cursor-pointer p-1.5"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-4 sm:flex-row">
+              <div className="flex flex-col items-center gap-2">
+                <ExerciseLoopSvg
+                  style={editing.animStyle}
+                  svgFrames={editSvgFrames}
+                  size={104}
+                />
+                <button
+                  type="button"
+                  disabled={animLoading}
+                  onClick={() => void handleGenerateAnimations()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold uppercase disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--skin-bg)',
+                    border: '1.5px solid var(--skin-border)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                >
+                  {animLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Film className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {animOptions.length > 0 ? '+3 More Options' : '3 Animation Options'}
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-3">
+                <label className="block space-y-1 text-xs font-bold uppercase">
+                  <span>Display Name</span>
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={e => setEditName(e.target.value)}
+                    className="w-full px-3 py-2 text-sm"
+                    style={{
+                      backgroundColor: 'var(--skin-bg)',
+                      border: '1.5px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  />
+                </label>
+
+                <label className="block space-y-1 text-xs font-bold uppercase">
+                  <span>Short Cue</span>
+                  <input
+                    type="text"
+                    value={editCue}
+                    onChange={e => setEditCue(e.target.value)}
+                    className="w-full px-3 py-2 text-xs"
+                    style={{
+                      backgroundColor: 'var(--skin-bg)',
+                      border: '1.5px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  />
+                </label>
+
+                <label className="block space-y-1 text-xs font-bold uppercase">
+                  <span>Steps (one per line)</span>
+                  <textarea
+                    rows={4}
+                    value={editStepsText}
+                    onChange={e => setEditStepsText(e.target.value)}
+                    className="w-full px-3 py-2 text-xs"
+                    style={{
+                      backgroundColor: 'var(--skin-bg)',
+                      border: '1.5px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  />
+                </label>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase">
+                  <span>Status:</span>
+                  {(['pending', 'approved', 'rejected'] as ExerciseTriageStatus[]).map(st => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setEditStatus(st)}
+                      className="cursor-pointer px-2.5 py-1 text-[11px] uppercase"
+                      style={{
+                        backgroundColor:
+                          editStatus === st ? 'var(--skin-accent)' : 'var(--skin-bg)',
+                        color: editStatus === st ? 'var(--skin-accent-ink)' : 'var(--skin-ink)',
+                        border: '1.5px solid var(--skin-border)',
+                        borderRadius: 'var(--skin-radius)',
+                      }}
+                    >
+                      {st === 'pending' ? 'Triage' : st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <AnimationOptionPicker
+              animStyle={editing.animStyle}
+              options={animOptions}
+              selectedFrames={editSvgFrames}
+              loading={animLoading}
+              onSelect={opt => setEditSvgFrames(opt.svgFrames)}
+              onGenerateMore={() => void handleGenerateAnimations()}
+            />
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="cursor-pointer px-4 py-2 text-xs font-bold uppercase"
+                style={{
+                  border: '1.5px solid var(--skin-border)',
+                  borderRadius: 'var(--skin-radius)',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => void handleSaveEdit()}
+                className="inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--skin-bg)',
+                  border: '1.5px solid var(--skin-border)',
+                  borderRadius: 'var(--skin-radius)',
+                }}
+              >
+                <Save className="h-3.5 w-3.5" /> Save
+              </button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => void handleSaveEdit('approved')}
+                className="inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-extrabold uppercase disabled:opacity-50"
+                style={{
+                  backgroundColor: '#16a34a',
+                  color: '#ffffff',
+                  borderRadius: 'var(--skin-radius)',
+                }}
+              >
+                {savingEdit ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check className="h-3.5 w-3.5" />
+                )}
+                Save &amp; Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
