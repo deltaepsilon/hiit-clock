@@ -77,3 +77,57 @@ export async function callGeminiJson<T>({
 
   return JSON.parse(rawText) as T;
 }
+
+export async function callGeminiText({
+  systemInstruction,
+  turns,
+  temperature = 0.4,
+  thinkingBudget = 1024,
+  timeoutMs = 45_000,
+}: {
+  systemInstruction: string;
+  turns: GeminiTurn[];
+  temperature?: number;
+  thinkingBudget?: number;
+  timeoutMs?: number;
+}): Promise<string> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured on the server.');
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: turns.map(t => ({
+        role: t.role,
+        parts: [{ text: t.text }],
+      })),
+      generationConfig: {
+        temperature,
+        thinkingConfig: { thinkingBudget },
+      },
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 240)}`);
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+
+  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) {
+    throw new Error('Gemini returned an empty response.');
+  }
+
+  return rawText;
+}

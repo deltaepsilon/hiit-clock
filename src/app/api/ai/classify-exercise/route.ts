@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { EQUIPMENT_CATALOG } from '@/data/equipment';
 import { EXERCISE_CATALOG, type ExerciseGuide } from '@/data/exercises';
+import { BIOMECHANICS_SVG_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
 import {
   findSimilarExercises,
   getExerciseFromLibrary,
   saveExerciseToLibrary,
   slugifyExerciseName,
 } from '@/lib/exercise-library';
-import { callGeminiJson, checkRateLimit, isGeminiConfigured } from '@/lib/gemini';
+import { callGeminiJson, callGeminiText, checkRateLimit, isGeminiConfigured } from '@/lib/gemini';
+import { sanitizeAnimatedSvg } from '@/lib/svg-sanitize';
 
 const GENERIC_NOISE_RE =
   /^(work|rest|prepare|prep|ready|go|break|pause|recover|recovery|descanso|recup|switch|round\s*\d*|set\s*\d*|interval\s*\d*|cycle\s*\d*|\d+|)$/i;
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 2. Gemini Flash generation (notes + custom 3-frame SVG pose sequence)
+  // 2. Gemini Flash generation: structured coaching notes + biomechanical SMIL SVG in parallel
   if (!isGeminiConfigured()) {
     return NextResponse.json({
       isExercise: false,
@@ -58,11 +60,12 @@ export async function POST(request: NextRequest) {
     const knownSlugs = EXERCISE_CATALOG.map(e => e.slug).join(', ');
     const knownEquipment = EQUIPMENT_CATALOG.map(e => e.slug).join(', ');
 
-    const result = await callGeminiJson<{
-      isExercise: boolean;
-      exercise?: ExerciseGuide;
-    }>({
-      systemInstruction: `You are a strength & conditioning coach and vector animator for HIIT Clock.
+    const [notesResult, svgRaw] = await Promise.all([
+      callGeminiJson<{
+        isExercise: boolean;
+        exercise?: ExerciseGuide;
+      }>({
+        systemInstruction: `You are a strength & conditioning coach for HIIT Clock.
 Return strict JSON:
 {
   "isExercise": boolean,
@@ -78,40 +81,59 @@ Return strict JSON:
     "shortCue": string,
     "steps": string[],
     "commonMistakes": string[],
-    "animStyle": "squat"|"push"|"hinge"|"plank"|"cardio"|"pull"|"lunge"|"curl",
-    "svgFrames": [string, string, string]
+    "animStyle": "squat"|"push"|"hinge"|"plank"|"cardio"|"pull"|"lunge"|"curl"
   }
 }
 Rules:
 - If the name is not a physical exercise (e.g. "Rest", "Round 1", "Switch", "Farming"), return { "isExercise": false }.
 - Prefer matching existing slugs when synonymous unless generating a fresh custom variation: ${knownSlugs}.
 - Only use equipmentRequired slugs from: ${knownEquipment} (or [] for bodyweight).
-- steps: 3 to 4 crisp, actionable form cues.
-- svgFrames: EXACTLY 3 strings of clean inner SVG markup for a 64x64 viewBox (do NOT include outer <svg> tag) depicting Frame 1 (Start pose), Frame 2 (Mid-movement), Frame 3 (Peak/Bottom pose) of a minimal athletic stick-figure performing the exact movement. Use only <circle>, <line>, <path>, <rect> primitives. Use var(--skin-accent) for any equipment (barbell, kettlebell, dumbbell, pull-up bar highlight). Keep coordinates inside 6..58.`,
-      turns: [
-        {
-          role: 'user',
-          text: forceRegenerate
-            ? `Generate a fresh coaching variation and distinct 3-frame 64x64 SVG animation for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`
-            : `Generate form notes and a 3-frame 64x64 SVG animation for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`,
-        },
-      ],
-      temperature: forceRegenerate ? 0.65 : 0.25,
-    });
+- steps: 3 to 4 crisp, actionable form cues.`,
+        turns: [
+          {
+            role: 'user',
+            text: `Generate form notes for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`,
+          },
+        ],
+        temperature: forceRegenerate ? 0.55 : 0.25,
+        thinkingBudget: 0,
+      }),
+      callGeminiText({
+        systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
+        turns: [
+          {
+            role: 'user',
+            text: `**Exercise Input:**\nExercise: ${rawName}${extraHint ? `\nAdditional description: ${extraHint}` : ''}`,
+          },
+        ],
+        temperature: 0.35,
+        thinkingBudget: 1024,
+        timeoutMs: 45_000,
+      }).catch(() => ''),
+    ]);
 
-    if (result.isExercise && result.exercise) {
-      result.exercise.slug = slugifyExerciseName(result.exercise.slug || rawName);
-      if (!result.exercise.aliases?.includes(rawName.toLowerCase())) {
-        result.exercise.aliases = [...(result.exercise.aliases ?? []), rawName.toLowerCase()];
+    if (notesResult.isExercise && notesResult.exercise) {
+      notesResult.exercise.slug = slugifyExerciseName(notesResult.exercise.slug || rawName);
+      if (!notesResult.exercise.aliases?.includes(rawName.toLowerCase())) {
+        notesResult.exercise.aliases = [
+          ...(notesResult.exercise.aliases ?? []),
+          rawName.toLowerCase(),
+        ];
+      }
+      const cleanSvg = sanitizeAnimatedSvg(svgRaw);
+      if (cleanSvg) {
+        notesResult.exercise.svgMarkup = cleanSvg;
       }
       // Auto-queue newly generated animations into admin triage (without overwriting an already-approved entry)
-      const existing = await getExerciseFromLibrary(result.exercise.slug).catch(() => null);
+      const existing = await getExerciseFromLibrary(notesResult.exercise.slug).catch(() => null);
       if (!existing || existing.source !== 'library' || existing.guide.triageStatus !== 'approved') {
-        await saveExerciseToLibrary(result.exercise, { triageStatus: 'pending' }).catch(() => {});
+        await saveExerciseToLibrary(notesResult.exercise, { triageStatus: 'pending' }).catch(
+          () => {}
+        );
       }
     }
 
-    return NextResponse.json({ ...result, source: 'gemini' });
+    return NextResponse.json({ ...notesResult, source: 'gemini' });
   } catch (err) {
     return NextResponse.json(
       { isExercise: false, error: err instanceof Error ? err.message : 'Generation failed' },

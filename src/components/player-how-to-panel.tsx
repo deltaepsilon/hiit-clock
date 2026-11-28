@@ -30,6 +30,7 @@ interface PlayerHowToPanelProps {
   onSaveToLibrary: () => void;
   onGenerateAnimations: () => void;
   onSelectAnimation: (option: AnimationOption) => void;
+  onDismissAnimation: (optionId: string) => void;
 }
 
 export function PlayerHowToPanel({
@@ -52,6 +53,7 @@ export function PlayerHowToPanel({
   onSaveToLibrary,
   onGenerateAnimations,
   onSelectAnimation,
+  onDismissAnimation,
 }: PlayerHowToPanelProps) {
   const activeImage = activePeriod?.file?.downloadURL || timer.file?.downloadURL;
   const userNotes = timer.description?.trim();
@@ -267,9 +269,11 @@ export function PlayerHowToPanel({
           <AnimationOptionPicker
             animStyle={guide.animStyle}
             options={animOptions}
+            selectedMarkup={guide.svgMarkup}
             selectedFrames={guide.svgFrames}
             loading={animLoading}
             onSelect={onSelectAnimation}
+            onDismiss={onDismissAnimation}
             onGenerateMore={onGenerateAnimations}
           />
         </div>

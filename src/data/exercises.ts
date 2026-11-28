@@ -47,7 +47,9 @@ export interface ExerciseGuide {
   steps: string[];
   commonMistakes: string[];
   animStyle: 'squat' | 'push' | 'hinge' | 'plank' | 'cardio' | 'pull' | 'lunge' | 'curl';
-  /** Optional 2-4 custom 64x64 SVG inner-markup pose frames for multi-frame animation. */
+  /** Standalone SMIL-animated <svg viewBox="0 0 300 300"> markup for smooth biomechanical playback. */
+  svgMarkup?: string;
+  /** Optional legacy 2-4 custom 64x64 SVG inner-markup pose frames. */
   svgFrames?: string[];
   /** Triage state for admin review of generated animations & notes. */
   triageStatus?: ExerciseTriageStatus;

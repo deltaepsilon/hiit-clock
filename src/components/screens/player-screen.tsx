@@ -173,14 +173,17 @@ export function PlayerScreen({
         }
         if (data.isExercise && data.exercise) {
           setGuidesByKey(prev => {
-            // If regenerating notes when user already picked a custom animation, preserve svgFrames
+            // Preserve custom animation if user only regenerated notes
+            const existingMarkup = forceRegenerate ? prev[activeKey]?.guide?.svgMarkup : undefined;
             const existingFrames = forceRegenerate ? prev[activeKey]?.guide?.svgFrames : undefined;
             return {
               ...prev,
               [activeKey]: {
-                guide: existingFrames
-                  ? { ...data.exercise!, svgFrames: existingFrames }
-                  : data.exercise!,
+                guide: {
+                  ...data.exercise!,
+                  ...(existingMarkup ? { svgMarkup: existingMarkup } : {}),
+                  ...(existingFrames ? { svgFrames: existingFrames } : {}),
+                },
                 status: data.source === 'gemini' ? 'draft' : 'suggested',
               },
             };
@@ -245,12 +248,27 @@ export function PlayerScreen({
       setGuidesByKey(prev => ({
         ...prev,
         [activeKey]: {
-          guide: { ...resolvedEntry.guide, svgFrames: option.svgFrames },
+          guide: {
+            ...resolvedEntry.guide,
+            svgMarkup: option.svgMarkup,
+            svgFrames: option.svgFrames,
+          },
           status: 'draft',
         },
       }));
     },
     [activeKey, resolvedEntry]
+  );
+
+  const handleDismissAnimation = useCallback(
+    (optionId: string) => {
+      if (!activeKey) return;
+      setAnimOptionsByKey(prev => ({
+        ...prev,
+        [activeKey]: (prev[activeKey] ?? []).filter(o => o.id !== optionId),
+      }));
+    },
+    [activeKey]
   );
 
   const handleSaveToLibrary = useCallback(async () => {
@@ -333,6 +351,7 @@ export function PlayerScreen({
       onSaveToLibrary={handleSaveToLibrary}
       onGenerateAnimations={handleGenerateAnimations}
       onSelectAnimation={handleSelectAnimation}
+      onDismissAnimation={handleDismissAnimation}
     />
   );
 

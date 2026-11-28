@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Loader2, Plus } from 'lucide-react';
+import { Check, Loader2, Plus, X } from 'lucide-react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { ExerciseLoopSvg } from '@/components/exercise-guide-card';
 import type { ExerciseGuide } from '@/data/exercises';
@@ -8,23 +8,27 @@ import type { ExerciseGuide } from '@/data/exercises';
 interface AnimationOptionPickerProps {
   animStyle: ExerciseGuide['animStyle'];
   options: AnimationOption[];
+  selectedMarkup?: string;
   selectedFrames?: string[];
   loading: boolean;
   onSelect: (option: AnimationOption) => void;
+  onDismiss: (optionId: string) => void;
   onGenerateMore: () => void;
 }
 
 export function AnimationOptionPicker({
   animStyle,
   options,
+  selectedMarkup,
   selectedFrames,
   loading,
   onSelect,
+  onDismiss,
   onGenerateMore,
 }: AnimationOptionPickerProps) {
   if (options.length === 0) return null;
 
-  const selectedKey = selectedFrames?.join('||') ?? '';
+  const selectedFramesKey = selectedFrames?.join('||') ?? '';
 
   return (
     <div
@@ -61,15 +65,17 @@ export function AnimationOptionPicker({
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      {/* Scrollable multi-row grid (shows ~1.3 rows, scrolls smoothly when > 3 options) */}
+      <div className="grid max-h-44 grid-cols-3 gap-2 overflow-y-auto pr-1">
         {options.map(opt => {
-          const isSelected = selectedKey === opt.svgFrames.join('||');
+          const isSelected = Boolean(
+            (opt.svgMarkup && selectedMarkup && opt.svgMarkup === selectedMarkup) ||
+              (opt.svgFrames?.length && selectedFramesKey === opt.svgFrames.join('||'))
+          );
           return (
-            <button
+            <div
               key={opt.id}
-              type="button"
-              onClick={() => onSelect(opt)}
-              className="relative flex cursor-pointer flex-col items-center gap-1.5 p-2 text-center transition"
+              className="relative flex flex-col items-center gap-1.5 p-2 text-center transition"
               style={{
                 backgroundColor: 'var(--skin-bg)',
                 border: isSelected
@@ -78,9 +84,23 @@ export function AnimationOptionPicker({
                 borderRadius: 'var(--skin-radius)',
               }}
             >
+              {/* Dismiss bad animation button */}
+              <button
+                type="button"
+                onClick={e => {
+                  e.stopPropagation();
+                  onDismiss(opt.id);
+                }}
+                aria-label={`Dismiss ${opt.label}`}
+                title="Dismiss animation"
+                className="absolute left-1 top-1 z-10 grid h-5 w-5 cursor-pointer place-items-center rounded-full bg-black/70 text-white hover:bg-red-600"
+              >
+                <X className="h-3 w-3" />
+              </button>
+
               {isSelected && (
                 <span
-                  className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full"
+                  className="absolute right-1 top-1 z-10 grid h-4 w-4 place-items-center rounded-full"
                   style={{
                     backgroundColor: 'var(--skin-accent)',
                     color: 'var(--skin-accent-ink)',
@@ -89,11 +109,23 @@ export function AnimationOptionPicker({
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </span>
               )}
-              <ExerciseLoopSvg style={animStyle} svgFrames={opt.svgFrames} size={64} />
-              <span className="line-clamp-1 text-[10px] font-bold leading-tight">
-                {opt.label}
-              </span>
-            </button>
+
+              <button
+                type="button"
+                onClick={() => onSelect(opt)}
+                className="flex w-full cursor-pointer flex-col items-center gap-1.5"
+              >
+                <ExerciseLoopSvg
+                  style={animStyle}
+                  svgMarkup={opt.svgMarkup}
+                  svgFrames={opt.svgFrames}
+                  size={84}
+                />
+                <span className="line-clamp-1 text-[10px] font-bold leading-tight">
+                  {opt.label}
+                </span>
+              </button>
+            </div>
           );
         })}
       </div>

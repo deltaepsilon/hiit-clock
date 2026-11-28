@@ -7,6 +7,7 @@ import {
   type MovementPattern,
   type MuscleGroup,
 } from '@/data/exercises';
+import { sanitizeAnimatedSvg, sanitizeSvgFrame } from '@/lib/svg-sanitize';
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'quiver-hiit-clock';
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -107,8 +108,9 @@ function parseFirestoreDoc(
   const displayName = (fields.displayName?.stringValue || '').trim();
   if (!slug || !displayName) return null;
 
+  const svgMarkup = sanitizeAnimatedSvg(fields.svgMarkup?.stringValue);
   const svgFrames = readStrArray(fields.svgFrames)
-    .map(sanitizeSvgFrameServer)
+    .map(sanitizeSvgFrame)
     .filter((f): f is string => Boolean(f));
 
   const validAnimStyles = new Set([
@@ -145,6 +147,7 @@ function parseFirestoreDoc(
     steps: readStrArray(fields.steps),
     commonMistakes: readStrArray(fields.commonMistakes),
     animStyle,
+    ...(svgMarkup ? { svgMarkup } : {}),
     ...(svgFrames.length >= 2 ? { svgFrames } : {}),
     triageStatus,
     createdAt: Number(fields.createdAt?.integerValue || fields.createdAt?.doubleValue || 0) || undefined,
@@ -341,8 +344,9 @@ export async function saveExerciseToLibrary(
   const slug = slugifyExerciseName(raw.slug || raw.displayName);
   if (!slug) throw new Error('Exercise slug or displayName is required.');
 
+  const cleanSvgMarkup = sanitizeAnimatedSvg(raw.svgMarkup);
   const cleanFrames = (raw.svgFrames ?? [])
-    .map(sanitizeSvgFrameServer)
+    .map(sanitizeSvgFrame)
     .filter((f): f is string => Boolean(f))
     .slice(0, 4);
 
@@ -365,6 +369,7 @@ export async function saveExerciseToLibrary(
     steps: (raw.steps ?? []).map(s => s.trim()).filter(Boolean).slice(0, 6),
     commonMistakes: (raw.commonMistakes ?? []).map(s => s.trim()).filter(Boolean).slice(0, 5),
     animStyle: raw.animStyle || 'squat',
+    ...(cleanSvgMarkup ? { svgMarkup: cleanSvgMarkup } : {}),
     ...(cleanFrames.length >= 2 ? { svgFrames: cleanFrames } : {}),
     triageStatus,
     createdAt: existing?.createdAt ?? raw.createdAt ?? now,
@@ -393,6 +398,9 @@ export async function saveExerciseToLibrary(
       createdAt: { integerValue: String(normalized.createdAt ?? now) },
       updatedAt: { integerValue: String(normalized.updatedAt ?? now) },
     };
+    if (normalized.svgMarkup) {
+      fields.svgMarkup = { stringValue: normalized.svgMarkup };
+    }
     if (normalized.svgFrames && normalized.svgFrames.length >= 2) {
       fields.svgFrames = toStrArrayVal(normalized.svgFrames);
     }

@@ -66,6 +66,7 @@ export default function AdminExercisesPage() {
   const [editCue, setEditCue] = useState('');
   const [editStepsText, setEditStepsText] = useState('');
   const [editStatus, setEditStatus] = useState<ExerciseTriageStatus>('approved');
+  const [editSvgMarkup, setEditSvgMarkup] = useState<string | undefined>(undefined);
   const [editSvgFrames, setEditSvgFrames] = useState<string[] | undefined>(undefined);
   const [promptHint, setPromptHint] = useState('');
   const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
@@ -117,6 +118,7 @@ export default function AdminExercisesPage() {
     setEditCue(row.shortCue);
     setEditStepsText((row.steps ?? []).join('\n'));
     setEditStatus(row.triageStatus);
+    setEditSvgMarkup(row.svgMarkup);
     setEditSvgFrames(row.svgFrames);
     setPromptHint('');
     setAnimOptions([]);
@@ -248,6 +250,7 @@ export default function AdminExercisesPage() {
         displayName: editName.trim() || editing.displayName,
         shortCue: editCue.trim(),
         steps,
+        svgMarkup: editSvgMarkup,
         svgFrames: editSvgFrames,
         triageStatus: nextStatus,
       };
@@ -422,8 +425,9 @@ export default function AdminExercisesPage() {
                     <td className="p-3">
                       <ExerciseLoopSvg
                         style={row.animStyle}
+                        svgMarkup={row.svgMarkup}
                         svgFrames={row.svgFrames}
-                        size={64}
+                        size={72}
                       />
                     </td>
                     <td className="p-3">
@@ -619,8 +623,9 @@ export default function AdminExercisesPage() {
               <div className="flex flex-col items-center gap-2">
                 <ExerciseLoopSvg
                   style={editing.animStyle}
+                  svgMarkup={editSvgMarkup}
                   svgFrames={editSvgFrames}
-                  size={104}
+                  size={120}
                 />
                 <button
                   type="button"
@@ -754,9 +759,14 @@ export default function AdminExercisesPage() {
             <AnimationOptionPicker
               animStyle={editing.animStyle}
               options={animOptions}
+              selectedMarkup={editSvgMarkup}
               selectedFrames={editSvgFrames}
               loading={animLoading}
-              onSelect={opt => setEditSvgFrames(opt.svgFrames)}
+              onSelect={opt => {
+                setEditSvgMarkup(opt.svgMarkup);
+                setEditSvgFrames(opt.svgFrames);
+              }}
+              onDismiss={id => setAnimOptions(prev => prev.filter(o => o.id !== id))}
               onGenerateMore={() => void handleGenerateAnimations()}
             />
 

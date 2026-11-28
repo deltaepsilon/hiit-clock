@@ -209,7 +209,15 @@ export function PeriodSheetModal({
   function handleSelectAnimation(option: AnimationOption) {
     const base = aiDraft ?? attachedGuide ?? suggestedExercise;
     if (!base) return;
-    setAiDraft({ ...base, svgFrames: option.svgFrames });
+    setAiDraft({
+      ...base,
+      svgMarkup: option.svgMarkup,
+      svgFrames: option.svgFrames,
+    });
+  }
+
+  function handleDismissAnimation(optionId: string) {
+    setAnimOptions(prev => prev.filter(o => o.id !== optionId));
   }
 
   return (
@@ -421,9 +429,11 @@ export function PeriodSheetModal({
               <AnimationOptionPicker
                 animStyle={aiDraft.animStyle}
                 options={animOptions}
+                selectedMarkup={aiDraft.svgMarkup}
                 selectedFrames={aiDraft.svgFrames}
                 loading={animLoading}
                 onSelect={handleSelectAnimation}
+                onDismiss={handleDismissAnimation}
                 onGenerateMore={() => void handleGenerateAnimations()}
               />
             </div>
@@ -476,9 +486,11 @@ export function PeriodSheetModal({
               <AnimationOptionPicker
                 animStyle={attachedGuide.animStyle}
                 options={animOptions}
+                selectedMarkup={attachedGuide.svgMarkup}
                 selectedFrames={attachedGuide.svgFrames}
                 loading={animLoading}
                 onSelect={handleSelectAnimation}
+                onDismiss={handleDismissAnimation}
                 onGenerateMore={() => void handleGenerateAnimations()}
               />
             </div>

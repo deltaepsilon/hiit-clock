@@ -2,28 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ExerciseGuide } from '@/data/exercises';
-
-/**
- * Strictly sanitizes AI-generated 64x64 SVG inner markup to allow only safe
- * geometric primitives and attributes (no scripts, event handlers, or external URLs).
- */
-export function sanitizeSvgFrame(raw: string): string | null {
-  if (!raw || typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (trimmed.length === 0 || trimmed.length > 2400) return null;
-  // Block any dangerous tokens up front
-  if (/<\s*(script|style|iframe|object|embed|foreignObject|image|use|a)\b/i.test(trimmed)) {
-    return null;
-  }
-  if (/\bon[a-z]+\s*=|javascript:|data:|xlink:href|href\s*=/i.test(trimmed)) {
-    return null;
-  }
-  // Must contain at least one basic SVG shape element
-  if (!/<\s*(circle|line|path|rect|polyline|polygon|ellipse|g)\b/i.test(trimmed)) {
-    return null;
-  }
-  return trimmed;
-}
+import { sanitizeAnimatedSvg, sanitizeSvgFrame } from '@/lib/svg-sanitize';
 
 /**
  * 3-frame biomechanical pose sequences (64x64 viewBox) for each movement style:
@@ -98,13 +77,16 @@ const BUILTIN_FRAMES: Record<ExerciseGuide['animStyle'], readonly [string, strin
 
 export function ExerciseLoopSvg({
   style,
+  svgMarkup,
   svgFrames,
   size = 84,
 }: {
   style: ExerciseGuide['animStyle'];
+  svgMarkup?: string;
   svgFrames?: string[];
   size?: number;
 }) {
+  const cleanSmil = sanitizeAnimatedSvg(svgMarkup);
   const customFrames = (svgFrames ?? [])
     .map(sanitizeSvgFrame)
     .filter((f): f is string => Boolean(f));
@@ -114,6 +96,7 @@ export function ExerciseLoopSvg({
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(() => {
+    if (cleanSmil) return;
     setFrameIndex(0);
     if (frames.length <= 1) return;
     if (
@@ -122,7 +105,6 @@ export function ExerciseLoopSvg({
     ) {
       return;
     }
-    // Ping-pong sequence (0 -> 1 -> 2 -> 1 -> 0) for smooth biomechanical looping
     const sequence =
       frames.length === 3 ? [0, 1, 2, 1] : frames.map((_, i) => i);
     let step = 0;
@@ -131,7 +113,23 @@ export function ExerciseLoopSvg({
       setFrameIndex(sequence[step]);
     }, 620);
     return () => window.clearInterval(id);
-  }, [frames.length, style, customFrames.length]);
+  }, [cleanSmil, frames.length, style, customFrames.length]);
+
+  // Smooth SMIL-animated standalone <svg viewBox="0 0 300 300">
+  if (cleanSmil) {
+    return (
+      <div
+        className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f8fafc] p-1"
+        style={{
+          width: size,
+          height: size,
+          border: '1.5px solid var(--skin-border)',
+        }}
+        aria-hidden="true"
+        dangerouslySetInnerHTML={{ __html: cleanSmil }}
+      />
+    );
+  }
 
   const activeMarkup = frames[frameIndex] ?? frames[0];
 
@@ -191,7 +189,12 @@ export function ExerciseGuideCard({
       }}
     >
       <div className="flex items-start gap-3">
-        <ExerciseLoopSvg style={exercise.animStyle} svgFrames={exercise.svgFrames} />
+        <ExerciseLoopSvg
+          style={exercise.animStyle}
+          svgMarkup={exercise.svgMarkup}
+          svgFrames={exercise.svgFrames}
+          size={92}
+        />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-extrabold uppercase">{exercise.displayName}</span>
