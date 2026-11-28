@@ -40,9 +40,11 @@ export async function POST(request: NextRequest) {
     name?: string;
     shortCue?: string;
     steps?: string[];
+    additionalPrompt?: string;
     existingCount?: number;
   };
   const name = (body.name || '').trim();
+  const additionalPrompt = (body.additionalPrompt || '').trim();
   if (!name) {
     return NextResponse.json({ error: 'Exercise name is required.' }, { status: 400 });
   }
@@ -73,9 +75,9 @@ Strict rules for EVERY option:
       turns: [
         {
           role: 'user',
-          text: `Exercise: "${name}"${body.shortCue ? `\nCue: ${body.shortCue}` : ''}${
-            body.steps?.length ? `\nSteps: ${body.steps.join(' | ')}` : ''
-          }\nBatch #${batchNum}: Create 3 distinct 3-frame SVG animation options${
+          text: `Exercise: "${name}"${additionalPrompt ? `\nAdditional visual/movement description: ${additionalPrompt}` : ''}${
+            body.shortCue ? `\nCue: ${body.shortCue}` : ''
+          }${body.steps?.length ? `\nSteps: ${body.steps.join(' | ')}` : ''}\nBatch #${batchNum}: Create 3 distinct 3-frame SVG animation options${
             batchNum > 1 ? ' using fresh camera angles and clearer limb articulation than earlier batches' : ''
           }.`,
         },

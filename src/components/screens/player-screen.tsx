@@ -34,6 +34,7 @@ export function PlayerScreen({
   const [logSession, setLogSession] = useState<WorkoutSession | null>(null);
   const [guidesByKey, setGuidesByKey] = useState<Record<string, ResolvedGuideEntry>>({});
   const [animOptionsByKey, setAnimOptionsByKey] = useState<Record<string, AnimationOption[]>>({});
+  const [promptHint, setPromptHint] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [animLoading, setAnimLoading] = useState(false);
   const [savingToLibrary, setSavingToLibrary] = useState(false);
@@ -153,7 +154,11 @@ export function PlayerScreen({
         const res = await fetch('/api/ai/classify-exercise', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: targetName, forceRegenerate }),
+          body: JSON.stringify({
+            name: targetName,
+            forceRegenerate,
+            additionalPrompt: promptHint.trim() || undefined,
+          }),
         });
         const data = (await res.json()) as {
           isExercise?: boolean;
@@ -189,7 +194,7 @@ export function PlayerScreen({
         setAiLoading(false);
       }
     },
-    [activePeriod?.name, timer?.name, activeKey, aiLoading]
+    [activePeriod?.name, timer?.name, activeKey, aiLoading, promptHint]
   );
 
   const handleGenerateAnimations = useCallback(async () => {
@@ -206,6 +211,7 @@ export function PlayerScreen({
           name: targetName,
           shortCue: guide?.shortCue,
           steps: guide?.steps,
+          additionalPrompt: promptHint.trim() || undefined,
           existingCount: activeAnimOptions.length,
         }),
       });
@@ -223,7 +229,15 @@ export function PlayerScreen({
     } finally {
       setAnimLoading(false);
     }
-  }, [resolvedEntry?.guide, activePeriod?.name, timer?.name, activeAnimOptions.length, animLoading, activeKey]);
+  }, [
+    resolvedEntry?.guide,
+    activePeriod?.name,
+    timer?.name,
+    activeAnimOptions.length,
+    animLoading,
+    activeKey,
+    promptHint,
+  ]);
 
   const handleSelectAnimation = useCallback(
     (option: AnimationOption) => {
@@ -312,6 +326,8 @@ export function PlayerScreen({
       aiError={aiError}
       animOptions={activeAnimOptions}
       animLoading={animLoading}
+      promptHint={promptHint}
+      onPromptHintChange={setPromptHint}
       onAcceptSuggestion={handleAcceptSuggestion}
       onGenerateAi={handleGenerateAiHowTo}
       onSaveToLibrary={handleSaveToLibrary}

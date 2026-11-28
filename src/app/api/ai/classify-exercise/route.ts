@@ -22,9 +22,11 @@ export async function POST(request: NextRequest) {
     name?: string;
     forceRegenerate?: boolean;
     variationHint?: string;
+    additionalPrompt?: string;
   };
   const rawName = (body.name || '').trim();
-  const forceRegenerate = Boolean(body.forceRegenerate);
+  const extraHint = (body.additionalPrompt || body.variationHint || '').trim();
+  const forceRegenerate = Boolean(body.forceRegenerate || extraHint);
 
   if (!rawName || GENERIC_NOISE_RE.test(rawName)) {
     return NextResponse.json({ isExercise: false, source: 'filter' });
@@ -90,8 +92,8 @@ Rules:
         {
           role: 'user',
           text: forceRegenerate
-            ? `Generate a fresh coaching variation and distinct 3-frame 64x64 SVG animation for exercise: "${rawName}".${body.variationHint ? ` Focus: ${body.variationHint}` : ''}`
-            : `Generate form notes and a 3-frame 64x64 SVG animation for exercise: "${rawName}"`,
+            ? `Generate a fresh coaching variation and distinct 3-frame 64x64 SVG animation for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`
+            : `Generate form notes and a 3-frame 64x64 SVG animation for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`,
         },
       ],
       temperature: forceRegenerate ? 0.65 : 0.25,

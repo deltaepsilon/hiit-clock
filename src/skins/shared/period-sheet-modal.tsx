@@ -34,6 +34,7 @@ export function PeriodSheetModal({
   const [attachedGuide, setAttachedGuide] = useState<ExerciseGuide | null>(null);
   const [suggestedExercise, setSuggestedExercise] = useState<ExerciseGuide | null>(null);
   const [aiDraft, setAiDraft] = useState<ExerciseGuide | null>(null);
+  const [promptHint, setPromptHint] = useState('');
   const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
   const [animLoading, setAnimLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -49,6 +50,7 @@ export function PeriodSheetModal({
     setTargetReps(period.targetReps ? String(period.targetReps) : '');
     setExerciseSlug(period.exerciseSlug);
     setAiDraft(null);
+    setPromptHint('');
     setAnimOptions([]);
     setAiError(null);
   }, [period]);
@@ -118,7 +120,11 @@ export function PeriodSheetModal({
       const res = await fetch('/api/ai/classify-exercise', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), forceRegenerate }),
+        body: JSON.stringify({
+          name: name.trim(),
+          forceRegenerate,
+          additionalPrompt: promptHint.trim() || undefined,
+        }),
       });
       const data = (await res.json()) as {
         isExercise?: boolean;
@@ -183,6 +189,7 @@ export function PeriodSheetModal({
           name: targetName,
           shortCue: active?.shortCue,
           steps: active?.steps,
+          additionalPrompt: promptHint.trim() || undefined,
           existingCount: animOptions.length,
         }),
       });
@@ -256,6 +263,23 @@ export function PeriodSheetModal({
               }}
             />
           </label>
+
+          {/* Optional extra description to guide AI notes & animation */}
+          {type === 'work' && name.trim().length > 1 && (
+            <input
+              type="text"
+              value={promptHint}
+              onChange={e => setPromptHint(e.target.value)}
+              placeholder='Optional AI description (e.g. "pass kettlebell around waist")'
+              className="w-full px-3 py-1.5 text-xs"
+              style={{
+                backgroundColor: 'var(--skin-bg)',
+                color: 'var(--skin-ink)',
+                border: '1px solid var(--skin-border)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            />
+          )}
 
           {/* Reuse existing library guide OR generate fresh AI notes & multi-frame SVG */}
           {type === 'work' && !aiDraft && suggestedExercise && exerciseSlug !== suggestedExercise.slug && (

@@ -23,6 +23,8 @@ interface PlayerHowToPanelProps {
   aiError: string | null;
   animOptions: AnimationOption[];
   animLoading: boolean;
+  promptHint: string;
+  onPromptHintChange: (value: string) => void;
   onAcceptSuggestion: () => void;
   onGenerateAi: (forceRegenerate?: boolean) => void;
   onSaveToLibrary: () => void;
@@ -43,6 +45,8 @@ export function PlayerHowToPanel({
   aiError,
   animOptions,
   animLoading,
+  promptHint,
+  onPromptHintChange,
   onAcceptSuggestion,
   onGenerateAi,
   onSaveToLibrary,
@@ -177,6 +181,21 @@ export function PlayerHowToPanel({
 
           <ExerciseGuideCard exercise={guide} />
 
+          {/* Optional extra description to steer AI notes/animation */}
+          <input
+            type="text"
+            value={promptHint}
+            onChange={e => onPromptHintChange(e.target.value)}
+            placeholder='Optional prompt hint (e.g. "pass kettlebell around waist")'
+            className="w-full px-2.5 py-1.5 text-[11px] outline-none"
+            style={{
+              backgroundColor: 'var(--skin-bg)',
+              color: 'var(--skin-ink)',
+              border: '1px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+            }}
+          />
+
           {/* Separate controls: regenerate animation (3 options) vs. regenerate notes vs. save */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -275,6 +294,19 @@ export function PlayerHowToPanel({
               exercise library.
             </p>
           </div>
+          <input
+            type="text"
+            value={promptHint}
+            onChange={e => onPromptHintChange(e.target.value)}
+            placeholder='Optional description (e.g. "standing, circle kettlebell around hips")'
+            className="w-full px-2.5 py-1.5 text-[11px] outline-none"
+            style={{
+              backgroundColor: 'var(--skin-bg)',
+              color: 'var(--skin-ink)',
+              border: '1px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+            }}
+          />
           <button
             type="button"
             disabled={aiLoading}

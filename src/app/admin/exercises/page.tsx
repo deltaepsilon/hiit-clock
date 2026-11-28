@@ -8,6 +8,7 @@ import {
   Edit3,
   Film,
   Loader2,
+  RefreshCw,
   Save,
   Search,
   Trash2,
@@ -66,8 +67,10 @@ export default function AdminExercisesPage() {
   const [editStepsText, setEditStepsText] = useState('');
   const [editStatus, setEditStatus] = useState<ExerciseTriageStatus>('approved');
   const [editSvgFrames, setEditSvgFrames] = useState<string[] | undefined>(undefined);
+  const [promptHint, setPromptHint] = useState('');
   const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
   const [animLoading, setAnimLoading] = useState(false);
+  const [notesLoading, setNotesLoading] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
   const fetchList = useCallback(async () => {
@@ -115,6 +118,7 @@ export default function AdminExercisesPage() {
     setEditStepsText((row.steps ?? []).join('\n'));
     setEditStatus(row.triageStatus);
     setEditSvgFrames(row.svgFrames);
+    setPromptHint('');
     setAnimOptions([]);
     setError(null);
   }
@@ -179,6 +183,7 @@ export default function AdminExercisesPage() {
           name: editName.trim() || editing.displayName,
           shortCue: editCue.trim(),
           steps,
+          additionalPrompt: promptHint.trim() || undefined,
           existingCount: animOptions.length,
         }),
       });
@@ -192,6 +197,38 @@ export default function AdminExercisesPage() {
       setError('Network error while generating animations.');
     } finally {
       setAnimLoading(false);
+    }
+  }
+
+  async function handleRegenerateNotes() {
+    if (!editing || notesLoading) return;
+    setNotesLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/ai/classify-exercise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editName.trim() || editing.displayName,
+          forceRegenerate: true,
+          additionalPrompt: promptHint.trim() || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        isExercise?: boolean;
+        exercise?: ExerciseGuide;
+        error?: string;
+      };
+      if (!res.ok || !json.isExercise || !json.exercise) {
+        setError(json.error || 'Could not regenerate notes.');
+        return;
+      }
+      setEditCue(json.exercise.shortCue || '');
+      setEditStepsText((json.exercise.steps ?? []).join('\n'));
+    } catch {
+      setError('Network error while regenerating notes.');
+    } finally {
+      setNotesLoading(false);
     }
   }
 
@@ -674,6 +711,44 @@ export default function AdminExercisesPage() {
                   ))}
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block space-y-1 text-xs font-bold uppercase">
+                <span>Additional Generation Description (Optional)</span>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="text"
+                    value={promptHint}
+                    onChange={e => setPromptHint(e.target.value)}
+                    placeholder='e.g. "standing, pass kettlebell clockwise around waist"'
+                    className="min-w-0 flex-1 px-3 py-2 text-xs font-normal normal-case"
+                    style={{
+                      backgroundColor: 'var(--skin-bg)',
+                      border: '1.5px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={notesLoading}
+                    onClick={() => void handleRegenerateNotes()}
+                    className="inline-flex cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-bold uppercase disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--skin-bg)',
+                      border: '1.5px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  >
+                    {notesLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    <span>Regen Notes</span>
+                  </button>
+                </div>
+              </label>
             </div>
 
             <AnimationOptionPicker
