@@ -201,6 +201,30 @@ export async function getExerciseFromLibrary(slug: string): Promise<LibraryEntry
   return null;
 }
 
+const GENERIC_MODIFIERS = new Set([
+  'standing',
+  'seated',
+  'lying',
+  'left',
+  'right',
+  'single',
+  'double',
+  'alternating',
+  'weighted',
+  'bodyweight',
+  'dumbbell',
+  'kettlebell',
+  'barbell',
+  'band',
+  'cable',
+  'machine',
+  'band',
+  'assisted',
+  'strict',
+  'slow',
+  'fast',
+]);
+
 export async function findSimilarExercises(
   rawQuery: string,
   limit = 5
@@ -208,7 +232,9 @@ export async function findSimilarExercises(
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
   const qSlug = slugifyExerciseName(q);
-  const qTokens = q.split(/[^a-z0-9]+/).filter(t => t.length >= 2);
+  const allTokens = q.split(/[^a-z0-9]+/).filter(t => t.length >= 2);
+  const meaningfulTokens = allTokens.filter(t => !GENERIC_MODIFIERS.has(t));
+  const qTokens = meaningfulTokens.length > 0 ? meaningfulTokens : allTokens;
 
   const library = await loadSharedLibrary();
   const merged = new Map<string, LibraryEntry>();
@@ -244,7 +270,7 @@ export async function findSimilarExercises(
       }
     }
 
-    if (score >= 25) {
+    if (score >= 35) {
       if (g.triageStatus === 'approved') score += 5;
       if (entry.source === 'library') score += 3;
       if (g.svgFrames && g.svgFrames.length >= 2) score += 2;

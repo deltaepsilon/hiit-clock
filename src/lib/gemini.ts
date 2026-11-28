@@ -27,10 +27,14 @@ export async function callGeminiJson<T>({
   systemInstruction,
   turns,
   temperature = 0.4,
+  thinkingBudget = 0,
+  timeoutMs = 45_000,
 }: {
   systemInstruction: string;
   turns: GeminiTurn[];
   temperature?: number;
+  thinkingBudget?: number;
+  timeoutMs?: number;
 }): Promise<T> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -51,9 +55,10 @@ export async function callGeminiJson<T>({
       generationConfig: {
         temperature,
         responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget },
       },
     }),
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
