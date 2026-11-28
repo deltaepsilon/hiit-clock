@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { EQUIPMENT_CATALOG } from '@/data/equipment';
 import { EXERCISE_CATALOG, type ExerciseGuide } from '@/data/exercises';
+import { verifyAdminRequest } from '@/lib/admin-auth';
 import { BIOMECHANICS_SVG_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
 import {
   findSimilarExercises,
@@ -8,15 +9,23 @@ import {
   saveExerciseToLibrary,
   slugifyExerciseName,
 } from '@/lib/exercise-library';
-import { callGeminiJson, callGeminiText, checkRateLimit, isGeminiConfigured } from '@/lib/gemini';
-import { sanitizeAnimatedSvg } from '@/lib/svg-sanitize';
+import {
+  callGeminiJsonWithMeta,
+  callGeminiTextWithMeta,
+  checkRateLimit,
+  getGeminiModel,
+  isGeminiConfigured,
+} from '@/lib/gemini';
+import type { GenerationDebugAttempt, GenerationDebugBatch } from '@/lib/generation-debug';
+import { diagnoseAnimatedSvg } from '@/lib/svg-sanitize';
 
 const GENERIC_NOISE_RE =
   /^(work|rest|prepare|prep|ready|go|break|pause|recover|recovery|descanso|recup|switch|round\s*\d*|set\s*\d*|interval\s*\d*|cycle\s*\d*|\d+|)$/i;
 
 export async function POST(request: NextRequest) {
+  const admin = await verifyAdminRequest(request);
   const ip = request.headers.get('x-forwarded-for') || 'local';
-  if (!checkRateLimit(`classify:${ip}`, 30)) {
+  if (!admin && !checkRateLimit(`classify:${ip}`, 30)) {
     return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
   }
 
@@ -60,12 +69,7 @@ export async function POST(request: NextRequest) {
     const knownSlugs = EXERCISE_CATALOG.map(e => e.slug).join(', ');
     const knownEquipment = EQUIPMENT_CATALOG.map(e => e.slug).join(', ');
 
-    const [notesResult, svgRaw] = await Promise.all([
-      callGeminiJson<{
-        isExercise: boolean;
-        exercise?: ExerciseGuide;
-      }>({
-        systemInstruction: `You are a strength & conditioning coach for HIIT Clock.
+    const notesSystemPrompt = `You are a strength & conditioning coach for HIIT Clock.
 Return strict JSON:
 {
   "isExercise": boolean,
@@ -88,29 +92,44 @@ Rules:
 - If the name is not a physical exercise (e.g. "Rest", "Round 1", "Switch", "Farming"), return { "isExercise": false }.
 - Prefer matching existing slugs when synonymous unless generating a fresh custom variation: ${knownSlugs}.
 - Only use equipmentRequired slugs from: ${knownEquipment} (or [] for bodyweight).
-- steps: 3 to 4 crisp, actionable form cues.`,
-        turns: [
-          {
-            role: 'user',
-            text: `Generate form notes for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`,
-          },
-        ],
-        temperature: forceRegenerate ? 0.55 : 0.25,
+- steps: 3 to 4 crisp, actionable form cues.`;
+
+    const notesUserPrompt = `Generate form notes for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`;
+    const svgUserPrompt = `**Exercise Input:**\nExercise: ${rawName}${extraHint ? `\nAdditional description: ${extraHint}` : ''}`;
+
+    const notesTemperature = forceRegenerate ? 0.55 : 0.25;
+    const svgTemperature = 0.35;
+    const svgThinkingBudget = 1024;
+    const svgTimeoutMs = 45_000;
+    const svgStartedAt = Date.now();
+
+    const [notesCall, svgCall] = await Promise.all([
+      callGeminiJsonWithMeta<{
+        isExercise: boolean;
+        exercise?: ExerciseGuide;
+      }>({
+        systemInstruction: notesSystemPrompt,
+        turns: [{ role: 'user', text: notesUserPrompt }],
+        temperature: notesTemperature,
         thinkingBudget: 0,
       }),
-      callGeminiText({
+      callGeminiTextWithMeta({
         systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
-        turns: [
-          {
-            role: 'user',
-            text: `**Exercise Input:**\nExercise: ${rawName}${extraHint ? `\nAdditional description: ${extraHint}` : ''}`,
-          },
-        ],
-        temperature: 0.35,
-        thinkingBudget: 1024,
-        timeoutMs: 45_000,
-      }).catch(() => ''),
+        turns: [{ role: 'user', text: svgUserPrompt }],
+        temperature: svgTemperature,
+        thinkingBudget: svgThinkingBudget,
+        timeoutMs: svgTimeoutMs,
+      })
+        .then(res => ({ ok: true as const, ...res }))
+        .catch(err => ({
+          ok: false as const,
+          error: err instanceof Error ? err.message : 'SVG generation failed',
+          durationMs: Date.now() - svgStartedAt,
+        })),
     ]);
+
+    const notesResult = notesCall.data;
+    const svgDiagnosis = svgCall.ok ? diagnoseAnimatedSvg(svgCall.text) : { svg: null, reason: svgCall.error };
 
     if (notesResult.isExercise && notesResult.exercise) {
       notesResult.exercise.slug = slugifyExerciseName(notesResult.exercise.slug || rawName);
@@ -120,9 +139,8 @@ Rules:
           rawName.toLowerCase(),
         ];
       }
-      const cleanSvg = sanitizeAnimatedSvg(svgRaw);
-      if (cleanSvg) {
-        notesResult.exercise.svgMarkup = cleanSvg;
+      if (svgDiagnosis.svg) {
+        notesResult.exercise.svgMarkup = svgDiagnosis.svg;
       }
       // Auto-queue newly generated animations into admin triage (without overwriting an already-approved entry)
       const existing = await getExerciseFromLibrary(notesResult.exercise.slug).catch(() => null);
@@ -133,7 +151,57 @@ Rules:
       }
     }
 
-    return NextResponse.json({ ...notesResult, source: 'gemini' });
+    let debug: GenerationDebugBatch | undefined;
+    if (admin) {
+      const svgAttempt: GenerationDebugAttempt = svgCall.ok
+        ? {
+            label: 'Initial Biomechanics SVG',
+            userPrompt: svgUserPrompt,
+            status: svgDiagnosis.svg ? 'ok' : 'rejected',
+            reason: svgDiagnosis.reason,
+            finishReason: svgCall.meta.finishReason,
+            usageMetadata: svgCall.meta.usageMetadata,
+            durationMs: svgCall.meta.durationMs,
+            rawOutput: svgCall.text,
+            sanitizedLength: svgDiagnosis.svg?.length,
+          }
+        : {
+            label: 'Initial Biomechanics SVG',
+            userPrompt: svgUserPrompt,
+            status: 'error',
+            reason: svgCall.error,
+            durationMs: svgCall.durationMs,
+          };
+
+      const notesAttempt: GenerationDebugAttempt = {
+        label: 'Coaching Notes JSON (temp ' + notesTemperature + ', thinkingBudget 0)',
+        userPrompt: notesUserPrompt,
+        status: 'ok',
+        finishReason: notesCall.meta.finishReason,
+        usageMetadata: notesCall.meta.usageMetadata,
+        durationMs: notesCall.meta.durationMs,
+        rawOutput: notesCall.rawText,
+      };
+
+      debug = {
+        id: `dbg-classify-${Date.now()}`,
+        timestamp: Date.now(),
+        endpoint: '/api/ai/classify-exercise',
+        exerciseName: rawName,
+        model: getGeminiModel(),
+        temperature: svgTemperature,
+        thinkingBudget: svgThinkingBudget,
+        timeoutMs: svgTimeoutMs,
+        systemInstruction: `=== BIOMECHANICS SVG SYSTEM PROMPT ===\n${BIOMECHANICS_SVG_SYSTEM_PROMPT}\n\n=== COACHING NOTES SYSTEM PROMPT ===\n${notesSystemPrompt}`,
+        attempts: [svgAttempt, notesAttempt],
+      };
+    }
+
+    return NextResponse.json({
+      ...notesResult,
+      source: 'gemini',
+      ...(debug ? { debug } : {}),
+    });
   } catch (err) {
     return NextResponse.json(
       { isExercise: false, error: err instanceof Error ? err.message : 'Generation failed' },

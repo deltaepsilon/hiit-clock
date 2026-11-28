@@ -5,8 +5,11 @@ import { Check, Film, Loader2, RefreshCw, Save, Sparkles, Trash2, Upload, X } fr
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
+import { useAuth } from '@/core/auth-provider';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import type { Period, PeriodType } from '@/core/types';
+import { isAdminEmail } from '@/lib/admin-auth';
+import type { GenerationDebugBatch } from '@/lib/generation-debug';
 
 interface PeriodSheetModalProps {
   period: Period | null;
@@ -25,6 +28,7 @@ export function PeriodSheetModal({
   onUploadImage,
   onRemoveImage,
 }: PeriodSheetModalProps) {
+  const { user } = useAuth();
   const [name, setName] = useState('');
   const [type, setType] = useState<PeriodType>('work');
   const [minutes, setMinutes] = useState(0);
@@ -36,6 +40,7 @@ export function PeriodSheetModal({
   const [aiDraft, setAiDraft] = useState<ExerciseGuide | null>(null);
   const [promptHint, setPromptHint] = useState('');
   const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
+  const [debugBatches, setDebugBatches] = useState<GenerationDebugBatch[]>([]);
   const [animLoading, setAnimLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [savingLibrary, setSavingLibrary] = useState(false);
@@ -52,6 +57,7 @@ export function PeriodSheetModal({
     setAiDraft(null);
     setPromptHint('');
     setAnimOptions([]);
+    setDebugBatches([]);
     setAiError(null);
   }, [period]);
 
@@ -182,9 +188,13 @@ export function PeriodSheetModal({
     setAnimLoading(true);
     setAiError(null);
     try {
+      const token = user && isAdminEmail(user.email) ? await user.getIdToken() : null;
       const res = await fetch('/api/ai/exercise-animations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: targetName,
           shortCue: active?.shortCue,
@@ -193,7 +203,14 @@ export function PeriodSheetModal({
           existingCount: animOptions.length,
         }),
       });
-      const data = (await res.json()) as { options?: AnimationOption[]; error?: string };
+      const data = (await res.json()) as {
+        options?: AnimationOption[];
+        debug?: GenerationDebugBatch;
+        error?: string;
+      };
+      if (data.debug) {
+        setDebugBatches(prev => [data.debug!, ...prev]);
+      }
       if (!res.ok || !data.options?.length) {
         setAiError(data.error || 'Could not generate animation options.');
         return;
@@ -435,6 +452,7 @@ export function PeriodSheetModal({
                 onSelect={handleSelectAnimation}
                 onDismiss={handleDismissAnimation}
                 onGenerateMore={() => void handleGenerateAnimations()}
+                debugBatches={debugBatches}
               />
             </div>
           )}
@@ -492,6 +510,7 @@ export function PeriodSheetModal({
                 onSelect={handleSelectAnimation}
                 onDismiss={handleDismissAnimation}
                 onGenerateMore={() => void handleGenerateAnimations()}
+                debugBatches={debugBatches}
               />
             </div>
           )}

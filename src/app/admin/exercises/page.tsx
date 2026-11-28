@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Bug,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -8,18 +9,31 @@ import {
   Edit3,
   Film,
   Loader2,
+  Plus,
   RefreshCw,
   Save,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
+import { AdminBulkAnimations } from '@/components/admin-bulk-animations';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseLoopSvg } from '@/components/exercise-guide-card';
+import { GenerationDebugModal } from '@/components/generation-debug-modal';
 import { useAuth } from '@/core/auth-provider';
 import type { ExerciseGuide, ExerciseTriageStatus } from '@/data/exercises';
+import type { GenerationDebugBatch } from '@/lib/generation-debug';
+
+interface GeneratedExerciseResult {
+  inputName: string;
+  status: 'ok' | 'not-exercise' | 'error';
+  exercise?: AdminExerciseRow;
+  error?: string;
+  debug?: GenerationDebugBatch;
+}
 
 type AdminExerciseRow = ExerciseGuide & {
   source: 'library' | 'catalog';
@@ -51,6 +65,7 @@ function formatTimestamp(ts?: number): string {
 
 export default function AdminExercisesPage() {
   const { user } = useAuth();
+  const [viewMode, setViewMode] = useState<'table' | 'bulk'>('table');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
   const [query, setQuery] = useState('');
@@ -70,9 +85,18 @@ export default function AdminExercisesPage() {
   const [editSvgFrames, setEditSvgFrames] = useState<string[] | undefined>(undefined);
   const [promptHint, setPromptHint] = useState('');
   const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
+  const [debugBatches, setDebugBatches] = useState<GenerationDebugBatch[]>([]);
   const [animLoading, setAnimLoading] = useState(false);
   const [notesLoading, setNotesLoading] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Add arbitrary exercise modal state
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newExerciseNames, setNewExerciseNames] = useState('');
+  const [newExerciseHint, setNewExerciseHint] = useState('');
+  const [generatingNew, setGeneratingNew] = useState(false);
+  const [generatedResults, setGeneratedResults] = useState<GeneratedExerciseResult[]>([]);
+  const [standaloneDebug, setStandaloneDebug] = useState<GenerationDebugBatch[] | null>(null);
 
   const fetchList = useCallback(async () => {
     if (!user) return;
@@ -84,7 +108,7 @@ export default function AdminExercisesPage() {
         status: statusFilter,
         sort: sortMode,
         page: String(page),
-        pageSize: '10',
+        pageSize: viewMode === 'bulk' ? '50' : '10',
       });
       if (query.trim()) params.set('q', query.trim());
 
@@ -103,7 +127,7 @@ export default function AdminExercisesPage() {
     } finally {
       setLoading(false);
     }
-  }, [user, statusFilter, sortMode, page, query]);
+  }, [user, statusFilter, sortMode, page, query, viewMode]);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -112,7 +136,7 @@ export default function AdminExercisesPage() {
     return () => window.clearTimeout(id);
   }, [fetchList]);
 
-  function openEditor(row: AdminExerciseRow) {
+  function openEditor(row: AdminExerciseRow, initialDebug?: GenerationDebugBatch) {
     setEditing(row);
     setEditName(row.displayName);
     setEditCue(row.shortCue);
@@ -122,7 +146,99 @@ export default function AdminExercisesPage() {
     setEditSvgFrames(row.svgFrames);
     setPromptHint('');
     setAnimOptions([]);
+    setDebugBatches(initialDebug ? [initialDebug] : []);
     setError(null);
+  }
+
+  async function handleGenerateNewExercises() {
+    if (!user || generatingNew) return;
+    const names = newExerciseNames
+      .split('\n')
+      .map(line => line.trim())
+      .filter(Boolean);
+    if (names.length === 0) return;
+
+    setGeneratingNew(true);
+    setError(null);
+    const token = await user.getIdToken();
+    const hint = newExerciseHint.trim() || undefined;
+
+    for (const rawName of names) {
+      try {
+        const res = await fetch('/api/ai/classify-exercise', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            name: rawName,
+            forceRegenerate: true,
+            additionalPrompt: hint,
+          }),
+        });
+        const json = (await res.json()) as {
+          isExercise?: boolean;
+          exercise?: ExerciseGuide;
+          error?: string;
+          debug?: GenerationDebugBatch;
+        };
+
+        if (!res.ok) {
+          setGeneratedResults(prev => [
+            {
+              inputName: rawName,
+              status: 'error',
+              error: json.error || `HTTP ${res.status}`,
+              debug: json.debug,
+            },
+            ...prev,
+          ]);
+          continue;
+        }
+
+        if (!json.isExercise || !json.exercise) {
+          setGeneratedResults(prev => [
+            {
+              inputName: rawName,
+              status: 'not-exercise',
+              error: json.error || 'Model classified this input as not a physical exercise.',
+              debug: json.debug,
+            },
+            ...prev,
+          ]);
+          continue;
+        }
+
+        const row: AdminExerciseRow = {
+          ...json.exercise,
+          source: 'library',
+          triageStatus: 'pending',
+        };
+        setGeneratedResults(prev => [
+          {
+            inputName: rawName,
+            status: 'ok',
+            exercise: row,
+            debug: json.debug,
+          },
+          ...prev,
+        ]);
+      } catch {
+        setGeneratedResults(prev => [
+          {
+            inputName: rawName,
+            status: 'error',
+            error: 'Network error while generating exercise.',
+          },
+          ...prev,
+        ]);
+      }
+    }
+
+    setNewExerciseNames('');
+    setGeneratingNew(false);
+    await fetchList();
   }
 
   async function handleQuickStatus(row: AdminExerciseRow, nextStatus: ExerciseTriageStatus) {
@@ -174,13 +290,17 @@ export default function AdminExercisesPage() {
     setAnimLoading(true);
     setError(null);
     try {
+      const token = user ? await user.getIdToken() : null;
       const steps = editStepsText
         .split('\n')
         .map(s => s.trim())
         .filter(Boolean);
       const res = await fetch('/api/ai/exercise-animations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: editName.trim() || editing.displayName,
           shortCue: editCue.trim(),
@@ -189,7 +309,14 @@ export default function AdminExercisesPage() {
           existingCount: animOptions.length,
         }),
       });
-      const json = (await res.json()) as { options?: AnimationOption[]; error?: string };
+      const json = (await res.json()) as {
+        options?: AnimationOption[];
+        debug?: GenerationDebugBatch;
+        error?: string;
+      };
+      if (json.debug) {
+        setDebugBatches(prev => [json.debug!, ...prev]);
+      }
       if (!res.ok || !json.options?.length) {
         setError(json.error || 'Could not generate animation options.');
         return;
@@ -207,9 +334,13 @@ export default function AdminExercisesPage() {
     setNotesLoading(true);
     setError(null);
     try {
+      const token = user ? await user.getIdToken() : null;
       const res = await fetch('/api/ai/classify-exercise', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: editName.trim() || editing.displayName,
           forceRegenerate: true,
@@ -219,8 +350,12 @@ export default function AdminExercisesPage() {
       const json = (await res.json()) as {
         isExercise?: boolean;
         exercise?: ExerciseGuide;
+        debug?: GenerationDebugBatch;
         error?: string;
       };
+      if (json.debug) {
+        setDebugBatches(prev => [json.debug!, ...prev]);
+      }
       if (!res.ok || !json.isExercise || !json.exercise) {
         setError(json.error || 'Could not regenerate notes.');
         return;
@@ -297,6 +432,64 @@ export default function AdminExercisesPage() {
           <p className="text-xs opacity-75">
             Newly AI-generated notes and multi-frame SVG animations land in Triage until approved.
           </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex p-0.5"
+            style={{
+              backgroundColor: 'var(--skin-surface)',
+              border: '1.5px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('table');
+                setPage(1);
+              }}
+              className="cursor-pointer px-3 py-1.5 text-xs font-extrabold uppercase"
+              style={{
+                backgroundColor: viewMode === 'table' ? 'var(--skin-accent)' : 'transparent',
+                color: viewMode === 'table' ? 'var(--skin-accent-ink)' : 'var(--skin-ink)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            >
+              Triage Table
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('bulk');
+                setPage(1);
+              }}
+              className="cursor-pointer px-3 py-1.5 text-xs font-extrabold uppercase"
+              style={{
+                backgroundColor: viewMode === 'bulk' ? 'var(--skin-accent)' : 'transparent',
+                color: viewMode === 'bulk' ? 'var(--skin-accent-ink)' : 'var(--skin-ink)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            >
+              Bulk Add / Edit
+            </button>
+          </div>
+
+          {viewMode === 'table' && (
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold uppercase"
+              style={{
+                backgroundColor: 'var(--skin-accent)',
+                color: 'var(--skin-accent-ink)',
+                border: '1.5px solid var(--skin-border)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Exercise</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -381,15 +574,22 @@ export default function AdminExercisesPage() {
         </div>
       )}
 
-      {/* Paginated Triage Table */}
-      <div
-        className="overflow-x-auto"
-        style={{
-          backgroundColor: 'var(--skin-surface)',
-          border: '1.5px solid var(--skin-border)',
-          borderRadius: 'var(--skin-radius)',
-        }}
-      >
+      {viewMode === 'bulk' ? (
+        <AdminBulkAnimations
+          items={data?.items ?? []}
+          onRefresh={fetchList}
+          onOpenEditor={openEditor}
+        />
+      ) : (
+        /* Paginated Triage Table */
+        <div
+          className="overflow-x-auto"
+          style={{
+            backgroundColor: 'var(--skin-surface)',
+            border: '1.5px solid var(--skin-border)',
+            borderRadius: 'var(--skin-radius)',
+          }}
+        >
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr
@@ -545,6 +745,7 @@ export default function AdminExercisesPage() {
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Pagination Bar */}
       <div className="flex items-center justify-between text-xs font-bold">
@@ -768,6 +969,7 @@ export default function AdminExercisesPage() {
               }}
               onDismiss={id => setAnimOptions(prev => prev.filter(o => o.id !== id))}
               onGenerateMore={() => void handleGenerateAnimations()}
+              debugBatches={debugBatches}
             />
 
             <div className="flex flex-wrap justify-end gap-2 pt-2">
@@ -816,6 +1018,203 @@ export default function AdminExercisesPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Add Arbitrary Exercise Modal */}
+      {showAddModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add arbitrary exercise"
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5"
+            style={{
+              backgroundColor: 'var(--skin-surface)',
+              color: 'var(--skin-ink)',
+              border: '2px solid var(--skin-border)',
+              borderRadius: 'var(--skin-radius)',
+              boxShadow: 'var(--skin-shadow)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                className="text-xl font-extrabold uppercase"
+                style={{ fontFamily: 'var(--skin-font-display)' }}
+              >
+                Add Arbitrary Exercise
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                aria-label="Close add exercise modal"
+                className="cursor-pointer p-1.5"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="text-xs opacity-75">
+              Enter one or more exercise names (one per line) to generate notes and animated SVGs
+              straight into Triage for testing.
+            </p>
+
+            <div className="space-y-3">
+              <label className="block space-y-1 text-xs font-bold uppercase">
+                <span>Exercise Name(s) — one per line</span>
+                <textarea
+                  rows={3}
+                  value={newExerciseNames}
+                  onChange={e => setNewExerciseNames(e.target.value)}
+                  placeholder={'Turkish Get-Up\nCossack Squat\nStanding Hamstring Stretch'}
+                  className="w-full px-3 py-2 text-xs font-normal normal-case"
+                  style={{
+                    backgroundColor: 'var(--skin-bg)',
+                    border: '1.5px solid var(--skin-border)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                />
+              </label>
+
+              <label className="block space-y-1 text-xs font-bold uppercase">
+                <span>Additional Generation Description (Optional)</span>
+                <input
+                  type="text"
+                  value={newExerciseHint}
+                  onChange={e => setNewExerciseHint(e.target.value)}
+                  placeholder='e.g. "side profile, slow controlled tempo"'
+                  className="w-full px-3 py-2 text-xs font-normal normal-case"
+                  style={{
+                    backgroundColor: 'var(--skin-bg)',
+                    border: '1.5px solid var(--skin-border)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] opacity-70">
+                  {generatedResults.length > 0
+                    ? `${generatedResults.length} generated this session`
+                    : 'Each exercise is saved to Triage automatically.'}
+                </span>
+                <button
+                  type="button"
+                  disabled={generatingNew || !newExerciseNames.trim()}
+                  onClick={() => void handleGenerateNewExercises()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-extrabold uppercase disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--skin-accent)',
+                    color: 'var(--skin-accent-ink)',
+                    border: '1.5px solid var(--skin-border)',
+                    borderRadius: 'var(--skin-radius)',
+                  }}
+                >
+                  {generatingNew ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>{generatingNew ? 'Generating…' : 'Generate & Add to Triage'}</span>
+                </button>
+              </div>
+            </div>
+
+            {generatedResults.length > 0 && (
+              <div className="space-y-2 border-t pt-3" style={{ borderColor: 'var(--skin-border)' }}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
+                    Generated Results
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setGeneratedResults([])}
+                    className="cursor-pointer text-[10px] font-bold uppercase underline opacity-70 hover:opacity-100"
+                  >
+                    Clear list
+                  </button>
+                </div>
+                <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+                  {generatedResults.map((item, idx) => (
+                    <div
+                      key={`${item.inputName}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-3 p-2.5 text-xs"
+                      style={{
+                        backgroundColor: 'var(--skin-bg)',
+                        border: '1.5px solid var(--skin-border)',
+                        borderRadius: 'var(--skin-radius)',
+                      }}
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        {item.exercise && (
+                          <ExerciseLoopSvg
+                            style={item.exercise.animStyle}
+                            svgMarkup={item.exercise.svgMarkup}
+                            svgFrames={item.exercise.svgFrames}
+                            size={56}
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-extrabold uppercase">
+                            {item.exercise?.displayName ?? item.inputName}
+                          </div>
+                          {item.status === 'ok' && item.exercise ? (
+                            <p className="line-clamp-1 text-[11px] opacity-75">
+                              {item.exercise.shortCue}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] font-bold text-red-500">{item.error}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {item.debug && (
+                          <button
+                            type="button"
+                            onClick={() => setStandaloneDebug([item.debug!])}
+                            className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase"
+                            style={{
+                              backgroundColor: 'var(--skin-surface)',
+                              border: '1px solid var(--skin-border)',
+                              borderRadius: 'var(--skin-radius)',
+                            }}
+                          >
+                            <Bug className="h-3 w-3" /> Debug
+                          </button>
+                        )}
+                        {item.exercise && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowAddModal(false);
+                              openEditor(item.exercise!, item.debug);
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold uppercase"
+                            style={{
+                              backgroundColor: 'var(--skin-accent)',
+                              color: 'var(--skin-accent-ink)',
+                              border: '1px solid var(--skin-border)',
+                              borderRadius: 'var(--skin-radius)',
+                            }}
+                          >
+                            <Edit3 className="h-3 w-3" /> Edit &amp; Triage
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {standaloneDebug && (
+        <GenerationDebugModal
+          batches={standaloneDebug}
+          onClose={() => setStandaloneDebug(null)}
+        />
       )}
     </div>
   );

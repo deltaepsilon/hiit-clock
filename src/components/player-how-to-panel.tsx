@@ -7,6 +7,7 @@ import { ExerciseGuideCard } from '@/components/exercise-guide-card';
 import { formatTimeMMSS } from '@/core/timer-math';
 import type { CyclePeriod, Timer } from '@/core/types';
 import type { ExerciseGuide } from '@/data/exercises';
+import type { GenerationDebugBatch } from '@/lib/generation-debug';
 
 export type GuideStatus = 'none' | 'suggested' | 'draft' | 'saved';
 
@@ -22,6 +23,7 @@ interface PlayerHowToPanelProps {
   savingToLibrary: boolean;
   aiError: string | null;
   animOptions: AnimationOption[];
+  debugBatches?: GenerationDebugBatch[];
   animLoading: boolean;
   promptHint: string;
   onPromptHintChange: (value: string) => void;
@@ -45,6 +47,7 @@ export function PlayerHowToPanel({
   savingToLibrary,
   aiError,
   animOptions,
+  debugBatches,
   animLoading,
   promptHint,
   onPromptHintChange,
@@ -275,6 +278,7 @@ export function PlayerHowToPanel({
             onSelect={onSelectAnimation}
             onDismiss={onDismissAnimation}
             onGenerateMore={onGenerateAnimations}
+            debugBatches={debugBatches}
           />
         </div>
       )}

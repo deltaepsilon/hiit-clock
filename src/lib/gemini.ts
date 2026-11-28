@@ -1,6 +1,12 @@
+import type { GeminiUsageMetadata } from '@/lib/generation-debug';
+
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 const rateWindows = new Map<string, { count: number; resetAt: number }>();
+
+export function getGeminiModel(): string {
+  return GEMINI_MODEL;
+}
 
 export function checkRateLimit(key: string, maxPerMinute = 20): boolean {
   const now = Date.now();
@@ -19,11 +25,42 @@ export interface GeminiTurn {
   text: string;
 }
 
+export interface GeminiCallMeta {
+  model: string;
+  temperature: number;
+  thinkingBudget: number;
+  timeoutMs: number;
+  finishReason?: string;
+  usageMetadata?: GeminiUsageMetadata;
+  durationMs: number;
+}
+
 export function isGeminiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
-export async function callGeminiJson<T>({
+interface GeminiApiResponse {
+  candidates?: Array<{
+    finishReason?: string;
+    content?: {
+      parts?: Array<{ text?: string; thought?: boolean }>;
+    };
+  }>;
+  usageMetadata?: GeminiUsageMetadata;
+}
+
+function extractGeminiText(data: GeminiApiResponse): string {
+  const parts = data.candidates?.[0]?.content?.parts ?? [];
+  const answerParts = parts
+    .filter(p => !p.thought && typeof p.text === 'string')
+    .map(p => p.text as string);
+  if (answerParts.length > 0) {
+    return answerParts.join('');
+  }
+  return parts.find(p => typeof p.text === 'string')?.text ?? '';
+}
+
+export async function callGeminiJsonWithMeta<T>({
   systemInstruction,
   turns,
   temperature = 0.4,
@@ -35,12 +72,13 @@ export async function callGeminiJson<T>({
   temperature?: number;
   thinkingBudget?: number;
   timeoutMs?: number;
-}): Promise<T> {
+}): Promise<{ data: T; rawText: string; meta: GeminiCallMeta }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
 
+  const startedAt = Date.now();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(url, {
@@ -66,19 +104,35 @@ export async function callGeminiJson<T>({
     throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 240)}`);
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const payload = (await res.json()) as GeminiApiResponse;
+  const rawText = extractGeminiText(payload);
   if (!rawText) {
     throw new Error('Gemini returned an empty response.');
   }
 
-  return JSON.parse(rawText) as T;
+  return {
+    data: JSON.parse(rawText) as T,
+    rawText,
+    meta: {
+      model: GEMINI_MODEL,
+      temperature,
+      thinkingBudget,
+      timeoutMs,
+      finishReason: payload.candidates?.[0]?.finishReason,
+      usageMetadata: payload.usageMetadata,
+      durationMs: Date.now() - startedAt,
+    },
+  };
 }
 
-export async function callGeminiText({
+export async function callGeminiJson<T>(
+  opts: Parameters<typeof callGeminiJsonWithMeta<T>>[0]
+): Promise<T> {
+  const { data } = await callGeminiJsonWithMeta<T>(opts);
+  return data;
+}
+
+export async function callGeminiTextWithMeta({
   systemInstruction,
   turns,
   temperature = 0.4,
@@ -90,12 +144,13 @@ export async function callGeminiText({
   temperature?: number;
   thinkingBudget?: number;
   timeoutMs?: number;
-}): Promise<string> {
+}): Promise<{ text: string; meta: GeminiCallMeta }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
 
+  const startedAt = Date.now();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(url, {
@@ -120,14 +175,29 @@ export async function callGeminiText({
     throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 240)}`);
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const payload = (await res.json()) as GeminiApiResponse;
+  const rawText = extractGeminiText(payload);
   if (!rawText) {
     throw new Error('Gemini returned an empty response.');
   }
 
-  return rawText;
+  return {
+    text: rawText,
+    meta: {
+      model: GEMINI_MODEL,
+      temperature,
+      thinkingBudget,
+      timeoutMs,
+      finishReason: payload.candidates?.[0]?.finishReason,
+      usageMetadata: payload.usageMetadata,
+      durationMs: Date.now() - startedAt,
+    },
+  };
+}
+
+export async function callGeminiText(
+  opts: Parameters<typeof callGeminiTextWithMeta>[0]
+): Promise<string> {
+  const { text } = await callGeminiTextWithMeta(opts);
+  return text;
 }

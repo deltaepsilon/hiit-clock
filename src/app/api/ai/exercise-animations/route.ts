@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/admin-auth';
 import { BIOMECHANICS_SVG_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
-import { callGeminiText, checkRateLimit, isGeminiConfigured } from '@/lib/gemini';
-import { sanitizeAnimatedSvg } from '@/lib/svg-sanitize';
+import {
+  callGeminiTextWithMeta,
+  checkRateLimit,
+  getGeminiModel,
+  isGeminiConfigured,
+} from '@/lib/gemini';
+import type { GenerationDebugAttempt, GenerationDebugBatch } from '@/lib/generation-debug';
+import { diagnoseAnimatedSvg } from '@/lib/svg-sanitize';
 
 export interface AnimationOption {
   id: string;
@@ -26,8 +33,9 @@ const VARIATION_PRESETS = [
 ] as const;
 
 export async function POST(request: NextRequest) {
+  const admin = await verifyAdminRequest(request);
   const ip = request.headers.get('x-forwarded-for') || 'local';
-  if (!checkRateLimit(`anim-opts:${ip}`, 20)) {
+  if (!admin && !checkRateLimit(`anim-opts:${ip}`, 20)) {
     return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
   }
 
@@ -44,6 +52,7 @@ export async function POST(request: NextRequest) {
     steps?: string[];
     additionalPrompt?: string;
     existingCount?: number;
+    count?: number;
   };
   const name = (body.name || '').trim();
   const additionalPrompt = (body.additionalPrompt || '').trim();
@@ -51,7 +60,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Exercise name is required.' }, { status: 400 });
   }
 
-  const batchNum = Math.floor((body.existingCount ?? 0) / 3) + 1;
+  const requestedCount = body.count === 1 ? 1 : 3;
+  const presets = VARIATION_PRESETS.slice(0, requestedCount);
+
+  const batchNum = Math.floor((body.existingCount ?? 0) / requestedCount) + 1;
+  const temperature = batchNum > 1 ? 0.55 : 0.35;
+  const thinkingBudget = 1024;
+  const timeoutMs = 45_000;
+
   const exerciseInput = [
     `Exercise: ${name}`,
     additionalPrompt ? `Additional description: ${additionalPrompt}` : '',
@@ -61,49 +77,111 @@ export async function POST(request: NextRequest) {
     .filter(Boolean)
     .join('\n');
 
-  const settled = await Promise.allSettled(
-    VARIATION_PRESETS.map(async (preset, idx) => {
-      const raw = await callGeminiText({
-        systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
-        turns: [
-          {
-            role: 'user',
-            text: `**Exercise Input:**\n${exerciseInput}\n\nVariation focus: ${preset.note}${
-              batchNum > 1 ? ` (Batch #${batchNum}: refine joint kinematics and make the posture even clearer.)` : ''
-            }`,
-          },
-        ],
-        temperature: batchNum > 1 ? 0.55 : 0.35,
-        thinkingBudget: 1024,
-        timeoutMs: 45_000,
-      });
+  const settled = await Promise.all(
+    presets.map(async (preset, idx) => {
+      const label = batchNum > 1 ? `${preset.label} #${batchNum}` : preset.label;
+      const userPrompt = `**Exercise Input:**\n${exerciseInput}\n\nVariation focus: ${preset.note}${
+        batchNum > 1
+          ? ` (Batch #${batchNum}: refine joint kinematics and make the posture even clearer.)`
+          : ''
+      }`;
+      const startedAt = Date.now();
 
-      const svgMarkup = sanitizeAnimatedSvg(raw);
-      if (!svgMarkup) return null;
-      return {
-        id: `opt-${Date.now()}-${batchNum}-${idx}`,
-        label: batchNum > 1 ? `${preset.label} #${batchNum}` : preset.label,
-        svgMarkup,
-      } satisfies AnimationOption;
+      try {
+        const { text: raw, meta } = await callGeminiTextWithMeta({
+          systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
+          turns: [{ role: 'user', text: userPrompt }],
+          temperature,
+          thinkingBudget,
+          timeoutMs,
+        });
+
+        const diagnosis = diagnoseAnimatedSvg(raw);
+        if (!diagnosis.svg) {
+          const attempt: GenerationDebugAttempt = {
+            label,
+            userPrompt,
+            status: 'rejected',
+            reason: diagnosis.reason,
+            finishReason: meta.finishReason,
+            usageMetadata: meta.usageMetadata,
+            durationMs: meta.durationMs,
+            rawOutput: raw,
+          };
+          return { option: null, attempt };
+        }
+
+        const option: AnimationOption = {
+          id: `opt-${Date.now()}-${batchNum}-${idx}`,
+          label,
+          svgMarkup: diagnosis.svg,
+        };
+        const attempt: GenerationDebugAttempt = {
+          label,
+          userPrompt,
+          status: 'ok',
+          finishReason: meta.finishReason,
+          usageMetadata: meta.usageMetadata,
+          durationMs: meta.durationMs,
+          rawOutput: raw,
+          sanitizedLength: diagnosis.svg.length,
+        };
+        return { option, attempt };
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'Animation generation failed';
+        const attempt: GenerationDebugAttempt = {
+          label,
+          userPrompt,
+          status: 'error',
+          reason,
+          durationMs: Date.now() - startedAt,
+        };
+        return { option: null, attempt };
+      }
     })
   );
 
   const cleaned: AnimationOption[] = [];
+  const attempts: GenerationDebugAttempt[] = [];
   let firstErr: string | null = null;
+
   for (const r of settled) {
-    if (r.status === 'fulfilled' && r.value) {
-      cleaned.push(r.value);
-    } else if (r.status === 'rejected' && !firstErr) {
-      firstErr = r.reason instanceof Error ? r.reason.message : 'Animation generation failed';
+    attempts.push(r.attempt);
+    if (r.option) {
+      cleaned.push(r.option);
+    } else if (!firstErr && r.attempt.reason) {
+      firstErr = r.attempt.reason;
     }
   }
 
+  const debug: GenerationDebugBatch | undefined = admin
+    ? {
+        id: `dbg-${Date.now()}-${batchNum}`,
+        timestamp: Date.now(),
+        endpoint: '/api/ai/exercise-animations',
+        exerciseName: name,
+        batchNum,
+        model: getGeminiModel(),
+        temperature,
+        thinkingBudget,
+        timeoutMs,
+        systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
+        attempts,
+      }
+    : undefined;
+
   if (cleaned.length === 0) {
     return NextResponse.json(
-      { error: firstErr || 'AI did not return valid SMIL SVG markup. Try again.' },
+      {
+        error: firstErr || 'AI did not return valid SMIL SVG markup. Try again.',
+        ...(debug ? { debug } : {}),
+      },
       { status: 502 }
     );
   }
 
-  return NextResponse.json({ options: cleaned });
+  return NextResponse.json({
+    options: cleaned,
+    ...(debug ? { debug } : {}),
+  });
 }

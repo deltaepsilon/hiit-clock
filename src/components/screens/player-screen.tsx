@@ -4,13 +4,16 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { PlayerHowToPanel, type GuideStatus } from '@/components/player-how-to-panel';
 import { SessionLogger } from '@/components/session-logger';
+import { useAuth } from '@/core/auth-provider';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
 import { useSettings } from '@/core/settings-provider';
 import { fetchTimerById } from '@/core/timers-store';
 import { SHARED_USER, type Timer } from '@/core/types';
 import { useTimerEngine } from '@/core/use-timer-engine';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
+import { isAdminEmail } from '@/lib/admin-auth';
 import { trackEvent } from '@/lib/analytics';
+import type { GenerationDebugBatch } from '@/lib/generation-debug';
 import { useActiveSkin } from '@/skins/registry';
 
 interface ResolvedGuideEntry {
@@ -28,12 +31,14 @@ export function PlayerScreen({
   timerId: string;
 }) {
   const skin = useActiveSkin();
+  const { user } = useAuth();
   const { settings } = useSettings();
   const [timer, setTimer] = useState<Timer | null>(initialTimer);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [logSession, setLogSession] = useState<WorkoutSession | null>(null);
   const [guidesByKey, setGuidesByKey] = useState<Record<string, ResolvedGuideEntry>>({});
   const [animOptionsByKey, setAnimOptionsByKey] = useState<Record<string, AnimationOption[]>>({});
+  const [debugBatchesByKey, setDebugBatchesByKey] = useState<Record<string, GenerationDebugBatch[]>>({});
   const [promptHint, setPromptHint] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [animLoading, setAnimLoading] = useState(false);
@@ -207,9 +212,13 @@ export function PlayerScreen({
     setAnimLoading(true);
     setAiError(null);
     try {
+      const token = user && isAdminEmail(user.email) ? await user.getIdToken() : null;
       const res = await fetch('/api/ai/exercise-animations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: targetName,
           shortCue: guide?.shortCue,
@@ -218,7 +227,17 @@ export function PlayerScreen({
           existingCount: activeAnimOptions.length,
         }),
       });
-      const data = (await res.json()) as { options?: AnimationOption[]; error?: string };
+      const data = (await res.json()) as {
+        options?: AnimationOption[];
+        debug?: GenerationDebugBatch;
+        error?: string;
+      };
+      if (data.debug) {
+        setDebugBatchesByKey(prev => ({
+          ...prev,
+          [activeKey]: [data.debug!, ...(prev[activeKey] ?? [])],
+        }));
+      }
       if (!res.ok || !data.options?.length) {
         setAiError(data.error || 'Could not generate animation options.');
         return;
@@ -233,6 +252,7 @@ export function PlayerScreen({
       setAnimLoading(false);
     }
   }, [
+    user,
     resolvedEntry?.guide,
     activePeriod?.name,
     timer?.name,
@@ -343,6 +363,7 @@ export function PlayerScreen({
       savingToLibrary={savingToLibrary}
       aiError={aiError}
       animOptions={activeAnimOptions}
+      debugBatches={debugBatchesByKey[activeKey]}
       animLoading={animLoading}
       promptHint={promptHint}
       onPromptHintChange={setPromptHint}
