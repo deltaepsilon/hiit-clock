@@ -25,6 +25,7 @@ import { ExerciseLoopSvg } from '@/components/exercise-guide-card';
 import { GenerationDebugModal } from '@/components/generation-debug-modal';
 import { useAuth } from '@/core/auth-provider';
 import type { ExerciseGuide, ExerciseTriageStatus } from '@/data/exercises';
+import type { FkAnimationSpec } from '@/lib/fk-engine';
 import type { GenerationDebugBatch } from '@/lib/generation-debug';
 
 interface GeneratedExerciseResult {
@@ -81,6 +82,7 @@ export default function AdminExercisesPage() {
   const [editCue, setEditCue] = useState('');
   const [editStepsText, setEditStepsText] = useState('');
   const [editStatus, setEditStatus] = useState<ExerciseTriageStatus>('approved');
+  const [editFkAnimation, setEditFkAnimation] = useState<FkAnimationSpec | undefined>(undefined);
   const [editSvgMarkup, setEditSvgMarkup] = useState<string | undefined>(undefined);
   const [editSvgFrames, setEditSvgFrames] = useState<string[] | undefined>(undefined);
   const [promptHint, setPromptHint] = useState('');
@@ -142,6 +144,7 @@ export default function AdminExercisesPage() {
     setEditCue(row.shortCue);
     setEditStepsText((row.steps ?? []).join('\n'));
     setEditStatus(row.triageStatus);
+    setEditFkAnimation(row.fkAnimation);
     setEditSvgMarkup(row.svgMarkup);
     setEditSvgFrames(row.svgFrames);
     setPromptHint('');
@@ -385,6 +388,7 @@ export default function AdminExercisesPage() {
         displayName: editName.trim() || editing.displayName,
         shortCue: editCue.trim(),
         steps,
+        fkAnimation: editFkAnimation,
         svgMarkup: editSvgMarkup,
         svgFrames: editSvgFrames,
         triageStatus: nextStatus,
@@ -625,6 +629,7 @@ export default function AdminExercisesPage() {
                     <td className="p-3">
                       <ExerciseLoopSvg
                         style={row.animStyle}
+                        fkAnimation={row.fkAnimation}
                         svgMarkup={row.svgMarkup}
                         svgFrames={row.svgFrames}
                         size={72}
@@ -824,6 +829,7 @@ export default function AdminExercisesPage() {
               <div className="flex flex-col items-center gap-2">
                 <ExerciseLoopSvg
                   style={editing.animStyle}
+                  fkAnimation={editFkAnimation}
                   svgMarkup={editSvgMarkup}
                   svgFrames={editSvgFrames}
                   size={120}
@@ -983,10 +989,12 @@ export default function AdminExercisesPage() {
             <AnimationOptionPicker
               animStyle={editing.animStyle}
               options={animOptions}
+              selectedFk={editFkAnimation}
               selectedMarkup={editSvgMarkup}
               selectedFrames={editSvgFrames}
               loading={animLoading}
               onSelect={opt => {
+                setEditFkAnimation(opt.fkAnimation);
                 setEditSvgMarkup(opt.svgMarkup);
                 setEditSvgFrames(opt.svgFrames);
               }}

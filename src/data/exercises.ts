@@ -1,3 +1,5 @@
+import type { FkAnimationSpec } from '@/lib/fk-engine';
+
 export type MovementPattern =
   | 'push'
   | 'pull'
@@ -47,7 +49,9 @@ export interface ExerciseGuide {
   steps: string[];
   commonMistakes: string[];
   animStyle: 'squat' | 'push' | 'hinge' | 'plank' | 'cardio' | 'pull' | 'lunge' | 'curl';
-  /** Standalone SMIL-animated <svg viewBox="0 0 300 300"> markup for smooth biomechanical playback. */
+  /** Deterministic Forward-Kinematics (FK) joint-angle animation spec. */
+  fkAnimation?: FkAnimationSpec;
+  /** Standalone SMIL-animated <svg viewBox="0 0 300 300"> markup for legacy entries. */
   svgMarkup?: string;
   /** Optional legacy 2-4 custom 64x64 SVG inner-markup pose frames. */
   svgFrames?: string[];

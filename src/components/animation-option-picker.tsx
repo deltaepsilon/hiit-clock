@@ -8,11 +8,13 @@ import { GenerationDebugModal } from '@/components/generation-debug-modal';
 import { useAuth } from '@/core/auth-provider';
 import type { ExerciseGuide } from '@/data/exercises';
 import { isAdminEmail } from '@/lib/admin-auth';
+import type { FkAnimationSpec } from '@/lib/fk-engine';
 import type { GenerationDebugBatch } from '@/lib/generation-debug';
 
 interface AnimationOptionPickerProps {
   animStyle: ExerciseGuide['animStyle'];
   options: AnimationOption[];
+  selectedFk?: FkAnimationSpec;
   selectedMarkup?: string;
   selectedFrames?: string[];
   loading: boolean;
@@ -25,6 +27,7 @@ interface AnimationOptionPickerProps {
 export function AnimationOptionPicker({
   animStyle,
   options,
+  selectedFk,
   selectedMarkup,
   selectedFrames,
   loading,
@@ -41,6 +44,7 @@ export function AnimationOptionPicker({
 
   if (options.length === 0 && !hasDebug) return null;
 
+  const selectedFkKey = selectedFk ? JSON.stringify(selectedFk) : '';
   const selectedFramesKey = selectedFrames?.join('||') ?? '';
 
   return (
@@ -101,7 +105,8 @@ export function AnimationOptionPicker({
         <div className="grid max-h-44 grid-cols-3 gap-2 overflow-y-auto pr-1">
           {options.map(opt => {
             const isSelected = Boolean(
-              (opt.svgMarkup && selectedMarkup && opt.svgMarkup === selectedMarkup) ||
+              (opt.fkAnimation && selectedFkKey && JSON.stringify(opt.fkAnimation) === selectedFkKey) ||
+                (opt.svgMarkup && selectedMarkup && opt.svgMarkup === selectedMarkup) ||
                 (opt.svgFrames?.length && selectedFramesKey === opt.svgFrames.join('||'))
             );
             return (
@@ -149,6 +154,7 @@ export function AnimationOptionPicker({
                 >
                   <ExerciseLoopSvg
                     style={animStyle}
+                    fkAnimation={opt.fkAnimation}
                     svgMarkup={opt.svgMarkup}
                     svgFrames={opt.svgFrames}
                     size={84}

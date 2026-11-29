@@ -179,6 +179,7 @@ export function PlayerScreen({
         if (data.isExercise && data.exercise) {
           setGuidesByKey(prev => {
             // Preserve custom animation if user only regenerated notes
+            const existingFk = forceRegenerate ? prev[activeKey]?.guide?.fkAnimation : undefined;
             const existingMarkup = forceRegenerate ? prev[activeKey]?.guide?.svgMarkup : undefined;
             const existingFrames = forceRegenerate ? prev[activeKey]?.guide?.svgFrames : undefined;
             return {
@@ -186,6 +187,7 @@ export function PlayerScreen({
               [activeKey]: {
                 guide: {
                   ...data.exercise!,
+                  ...(existingFk ? { fkAnimation: existingFk } : {}),
                   ...(existingMarkup ? { svgMarkup: existingMarkup } : {}),
                   ...(existingFrames ? { svgFrames: existingFrames } : {}),
                 },
@@ -270,6 +272,7 @@ export function PlayerScreen({
         [activeKey]: {
           guide: {
             ...resolvedEntry.guide,
+            fkAnimation: option.fkAnimation,
             svgMarkup: option.svgMarkup,
             svgFrames: option.svgFrames,
           },

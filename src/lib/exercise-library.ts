@@ -7,6 +7,7 @@ import {
   type MovementPattern,
   type MuscleGroup,
 } from '@/data/exercises';
+import { sanitizeFkSpec } from '@/lib/fk-engine';
 import { sanitizeAnimatedSvg, sanitizeSvgFrame } from '@/lib/svg-sanitize';
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'quiver-hiit-clock';
@@ -108,6 +109,14 @@ function parseFirestoreDoc(
   const displayName = (fields.displayName?.stringValue || '').trim();
   if (!slug || !displayName) return null;
 
+  let fkAnimation = undefined;
+  if (fields.fkAnimationJson?.stringValue) {
+    try {
+      fkAnimation = sanitizeFkSpec(JSON.parse(fields.fkAnimationJson.stringValue)) ?? undefined;
+    } catch {
+      fkAnimation = undefined;
+    }
+  }
   const svgMarkup = sanitizeAnimatedSvg(fields.svgMarkup?.stringValue);
   const svgFrames = readStrArray(fields.svgFrames)
     .map(sanitizeSvgFrame)
@@ -147,6 +156,7 @@ function parseFirestoreDoc(
     steps: readStrArray(fields.steps),
     commonMistakes: readStrArray(fields.commonMistakes),
     animStyle,
+    ...(fkAnimation ? { fkAnimation } : {}),
     ...(svgMarkup ? { svgMarkup } : {}),
     ...(svgFrames.length >= 2 ? { svgFrames } : {}),
     triageStatus,
@@ -344,6 +354,7 @@ export async function saveExerciseToLibrary(
   const slug = slugifyExerciseName(raw.slug || raw.displayName);
   if (!slug) throw new Error('Exercise slug or displayName is required.');
 
+  const cleanFk = sanitizeFkSpec(raw.fkAnimation);
   const cleanSvgMarkup = sanitizeAnimatedSvg(raw.svgMarkup);
   const cleanFrames = (raw.svgFrames ?? [])
     .map(sanitizeSvgFrame)
@@ -369,6 +380,7 @@ export async function saveExerciseToLibrary(
     steps: (raw.steps ?? []).map(s => s.trim()).filter(Boolean).slice(0, 6),
     commonMistakes: (raw.commonMistakes ?? []).map(s => s.trim()).filter(Boolean).slice(0, 5),
     animStyle: raw.animStyle || 'squat',
+    ...(cleanFk ? { fkAnimation: cleanFk } : {}),
     ...(cleanSvgMarkup ? { svgMarkup: cleanSvgMarkup } : {}),
     ...(cleanFrames.length >= 2 ? { svgFrames: cleanFrames } : {}),
     triageStatus,
@@ -398,6 +410,9 @@ export async function saveExerciseToLibrary(
       createdAt: { integerValue: String(normalized.createdAt ?? now) },
       updatedAt: { integerValue: String(normalized.updatedAt ?? now) },
     };
+    if (normalized.fkAnimation) {
+      fields.fkAnimationJson = { stringValue: JSON.stringify(normalized.fkAnimation) };
+    }
     if (normalized.svgMarkup) {
       fields.svgMarkup = { stringValue: normalized.svgMarkup };
     }

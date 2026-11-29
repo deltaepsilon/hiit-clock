@@ -1,0 +1,247 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  FK_SEGMENTS,
+  sampleFkKeyframe,
+  solveFkPose,
+  type FkAnimationSpec,
+} from '@/lib/fk-engine';
+
+interface FkSkeletonSvgProps {
+  spec: FkAnimationSpec;
+  size?: number;
+}
+
+export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
+  const [phase, setPhase] = useState(0);
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setPhase(0.45);
+      return;
+    }
+
+    let rafId = 0;
+    const durationMs = (spec.durationSec ?? 3.2) * 1000;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const u = ((now - start) % durationMs) / durationMs;
+      setPhase(u);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [spec]);
+
+  const kf = sampleFkKeyframe(spec, phase);
+  const p = solveFkPose(spec, kf);
+  const S = FK_SEGMENTS;
+  const isFront = spec.view === 'front';
+  const showBench =
+    spec.equipment === 'bench-barbell' ||
+    spec.equipment === 'bench-dumbbells' ||
+    spec.equipment === 'bench-bodyweight' ||
+    spec.posture === 'seated';
+  const showBar = spec.equipment === 'pullup-bar' || spec.posture === 'hanging';
+  const showBox = spec.equipment === 'box';
+
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f8fafc] p-1"
+      style={{
+        width: size,
+        height: size,
+        border: '1.5px solid var(--skin-border)',
+      }}
+      aria-hidden="true"
+    >
+      <svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 300 300"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {/* Ground Plane */}
+        <line x1="16" y1={S.GROUND_Y} x2="284" y2={S.GROUND_Y} stroke="#cbd5e1" strokeWidth="3" />
+
+        {/* Static Apparatus: Pull-Up Bar */}
+        {showBar && (
+          <g stroke="#475569">
+            <line x1="56" y1={S.BAR_Y} x2="244" y2={S.BAR_Y} strokeWidth="6" />
+            <line x1="68" y1={S.BAR_Y} x2="68" y2={S.GROUND_Y} strokeWidth="3" opacity="0.3" />
+            <line x1="232" y1={S.BAR_Y} x2="232" y2={S.GROUND_Y} strokeWidth="3" opacity="0.3" />
+          </g>
+        )}
+
+        {/* Static Apparatus: Flat Bench */}
+        {showBench && (
+          <g>
+            <rect
+              x="54"
+              y={S.BENCH_Y}
+              width="162"
+              height="14"
+              rx="4"
+              fill="#cbd5e1"
+              stroke="#64748b"
+              strokeWidth="2.5"
+            />
+            <line x1="76" y1={S.BENCH_Y + 14} x2="76" y2={S.GROUND_Y} stroke="#64748b" strokeWidth="5" />
+            <line x1="194" y1={S.BENCH_Y + 14} x2="194" y2={S.GROUND_Y} stroke="#64748b" strokeWidth="5" />
+          </g>
+        )}
+
+        {/* Static Apparatus: Plyo Box */}
+        {showBox && (
+          <rect
+            x="176"
+            y="206"
+            width="64"
+            height={S.GROUND_Y - 206}
+            rx="4"
+            fill="#e2e8f0"
+            stroke="#64748b"
+            strokeWidth="3"
+          />
+        )}
+
+        {/* Far / Background Limbs */}
+        <g stroke="#94a3b8" strokeWidth="6">
+          <line x1={p.farHipOrigin.x} y1={p.farHipOrigin.y} x2={p.farKnee.x} y2={p.farKnee.y} />
+          <line x1={p.farKnee.x} y1={p.farKnee.y} x2={p.farAnkle.x} y2={p.farAnkle.y} />
+          <line x1={p.farAnkle.x} y1={p.farAnkle.y} x2={p.farToe.x} y2={p.farToe.y} />
+          <line
+            x1={p.farShoulderOrigin.x}
+            y1={p.farShoulderOrigin.y}
+            x2={p.farElbow.x}
+            y2={p.farElbow.y}
+          />
+          <line x1={p.farElbow.x} y1={p.farElbow.y} x2={p.farHand.x} y2={p.farHand.y} />
+        </g>
+
+        {/* Torso, Shoulders/Hips (Front), Neck, Head */}
+        <g stroke="#1e293b" strokeWidth="6.5">
+          {isFront && (
+            <>
+              <line
+                x1={p.farShoulderOrigin.x}
+                y1={p.farShoulderOrigin.y}
+                x2={p.nearShoulderOrigin.x}
+                y2={p.nearShoulderOrigin.y}
+              />
+              <line
+                x1={p.farHipOrigin.x}
+                y1={p.farHipOrigin.y}
+                x2={p.nearHipOrigin.x}
+                y2={p.nearHipOrigin.y}
+              />
+            </>
+          )}
+          <line x1={p.hip.x} y1={p.hip.y} x2={p.shoulder.x} y2={p.shoulder.y} />
+          <line x1={p.shoulder.x} y1={p.shoulder.y} x2={p.neck.x} y2={p.neck.y} strokeWidth="5.5" />
+          <circle cx={p.head.x} cy={p.head.y} r={S.HEAD_R} fill="#1e293b" stroke="none" />
+        </g>
+
+        {/* Near / Foreground Limbs */}
+        <g stroke="#1e293b" strokeWidth="6">
+          <line x1={p.nearHipOrigin.x} y1={p.nearHipOrigin.y} x2={p.nearKnee.x} y2={p.nearKnee.y} />
+          <line x1={p.nearKnee.x} y1={p.nearKnee.y} x2={p.nearAnkle.x} y2={p.nearAnkle.y} />
+          <line x1={p.nearAnkle.x} y1={p.nearAnkle.y} x2={p.nearToe.x} y2={p.nearToe.y} />
+          <line
+            x1={p.nearShoulderOrigin.x}
+            y1={p.nearShoulderOrigin.y}
+            x2={p.nearElbow.x}
+            y2={p.nearElbow.y}
+          />
+          <line x1={p.nearElbow.x} y1={p.nearElbow.y} x2={p.nearHand.x} y2={p.nearHand.y} />
+        </g>
+
+        {/* Pinned Equipment: Barbell */}
+        {(spec.equipment === 'barbell' || spec.equipment === 'bench-barbell') &&
+          (isFront ? (
+            <g>
+              <line
+                x1={p.farHand.x - 24}
+                y1={p.farHand.y}
+                x2={p.nearHand.x + 24}
+                y2={p.nearHand.y}
+                stroke="#334155"
+                strokeWidth="5"
+              />
+              <rect
+                x={p.farHand.x - 32}
+                y={p.farHand.y - 14}
+                width="10"
+                height="28"
+                rx="2"
+                fill="#0f172a"
+              />
+              <rect
+                x={p.nearHand.x + 22}
+                y={p.nearHand.y - 14}
+                width="10"
+                height="28"
+                rx="2"
+                fill="#0f172a"
+              />
+            </g>
+          ) : (
+            <g>
+              <circle
+                cx={p.nearHand.x}
+                cy={p.nearHand.y}
+                r="17"
+                fill="#e2e8f0"
+                fillOpacity="0.85"
+                stroke="#334155"
+                strokeWidth="4"
+              />
+              <circle cx={p.nearHand.x} cy={p.nearHand.y} r="4.5" fill="#0f172a" />
+            </g>
+          ))}
+
+        {/* Pinned Equipment: Dumbbells */}
+        {(spec.equipment === 'dumbbells' || spec.equipment === 'bench-dumbbells') && (
+          <g>
+            <circle cx={p.farHand.x} cy={p.farHand.y} r="7" fill="#64748b" />
+            <circle cx={p.nearHand.x} cy={p.nearHand.y} r="8" fill="#0f172a" stroke="#e2e8f0" strokeWidth="1.5" />
+          </g>
+        )}
+
+        {/* Pinned Equipment: Kettlebell */}
+        {spec.equipment === 'kettlebell' && (
+          <g>
+            <circle
+              cx={p.nearHand.x}
+              cy={p.nearHand.y + 4}
+              r="5"
+              fill="none"
+              stroke="#334155"
+              strokeWidth="3"
+            />
+            <circle cx={p.nearHand.x} cy={p.nearHand.y + 15} r="10" fill="#ef4444" stroke="#1e293b" strokeWidth="2.5" />
+          </g>
+        )}
+
+        {/* Primary Target Joint / Muscle Highlight */}
+        <circle
+          cx={p.highlightPoint.x}
+          cy={p.highlightPoint.y}
+          r="9"
+          fill="none"
+          stroke="#ef4444"
+          strokeWidth="2.5"
+          strokeDasharray="4 3"
+        />
+      </svg>
+    </div>
+  );
+}

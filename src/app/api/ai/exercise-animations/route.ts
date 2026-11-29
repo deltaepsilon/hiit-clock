@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/admin-auth';
-import { BIOMECHANICS_SVG_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
+import { FK_ANIMATION_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
+import { sanitizeFkSpec, type FkAnimationSpec } from '@/lib/fk-engine';
 import {
-  callGeminiTextWithMeta,
+  callGeminiJsonWithMeta,
   checkRateLimit,
   getGeminiModel,
   isGeminiConfigured,
 } from '@/lib/gemini';
 import type { GenerationDebugAttempt, GenerationDebugBatch } from '@/lib/generation-debug';
-import { diagnoseAnimatedSvg } from '@/lib/svg-sanitize';
 
 export interface AnimationOption {
   id: string;
   label: string;
+  fkAnimation?: FkAnimationSpec;
   svgMarkup?: string;
   svgFrames?: string[];
 }
@@ -20,15 +21,15 @@ export interface AnimationOption {
 const VARIATION_PRESETS = [
   {
     label: 'Standard Form',
-    note: 'Clean textbook execution at 4s tempo with a clear isometric hold at peak.',
+    note: 'Clean textbook execution with balanced tempo (durationSec 3.0-3.6) and a brief peakHold (0.14).',
   },
   {
-    label: 'Deep Range + Cue',
-    note: 'Emphasize full end-range mobility and highlight the target muscle tension zone with a #ef4444 dashed arc.',
+    label: 'Deep Range',
+    note: 'Emphasize full end-range mobility/depth with a slightly longer isometric peakHold (0.22).',
   },
   {
-    label: 'Staggered Depth',
-    note: 'Show subtle near/far limb depth (#1e293b near, #94a3b8 far) and #3b82f6 joint alignment markers.',
+    label: 'Alternate Tempo',
+    note: 'Show a crisp athletic rep with staggered near/far limb offset (+6 to +10 deg) for visual depth.',
   },
 ] as const;
 
@@ -64,9 +65,9 @@ export async function POST(request: NextRequest) {
   const presets = VARIATION_PRESETS.slice(0, requestedCount);
 
   const batchNum = Math.floor((body.existingCount ?? 0) / requestedCount) + 1;
-  const temperature = batchNum > 1 ? 0.55 : 0.35;
-  const thinkingBudget = 2048;
-  const timeoutMs = 45_000;
+  const temperature = batchNum > 1 ? 0.55 : 0.3;
+  const thinkingBudget = 0;
+  const timeoutMs = 25_000;
 
   const exerciseInput = [
     `Exercise: ${name}`,
@@ -80,41 +81,42 @@ export async function POST(request: NextRequest) {
   const settled = await Promise.all(
     presets.map(async (preset, idx) => {
       const label = batchNum > 1 ? `${preset.label} #${batchNum}` : preset.label;
-      const userPrompt = `**Exercise Input:**\n${exerciseInput}\n\nVariation focus: ${preset.note}${
-        batchNum > 1
-          ? ` (Batch #${batchNum}: refine joint kinematics and make the posture even clearer.)`
-          : ''
+      const userPrompt = `Generate FK keyframes for:\n${exerciseInput}\n\nVariation focus: ${preset.note}${
+        batchNum > 1 ? ` (Batch #${batchNum}: try a distinct posture or depth variation.)` : ''
       }`;
       const startedAt = Date.now();
 
       try {
-        const { text: raw, meta } = await callGeminiTextWithMeta({
-          systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
+        const { data, rawText, meta } = await callGeminiJsonWithMeta<{
+          label?: string;
+          fkAnimation?: unknown;
+        }>({
+          systemInstruction: FK_ANIMATION_SYSTEM_PROMPT,
           turns: [{ role: 'user', text: userPrompt }],
           temperature,
           thinkingBudget,
           timeoutMs,
         });
 
-        const diagnosis = diagnoseAnimatedSvg(raw);
-        if (!diagnosis.svg) {
+        const fk = sanitizeFkSpec(data.fkAnimation);
+        if (!fk) {
           const attempt: GenerationDebugAttempt = {
             label,
             userPrompt,
             status: 'rejected',
-            reason: diagnosis.reason,
+            reason: 'Invalid or incomplete fkAnimation keyframes',
             finishReason: meta.finishReason,
             usageMetadata: meta.usageMetadata,
             durationMs: meta.durationMs,
-            rawOutput: raw,
+            rawOutput: rawText,
           };
           return { option: null, attempt };
         }
 
         const option: AnimationOption = {
           id: `opt-${Date.now()}-${batchNum}-${idx}`,
-          label,
-          svgMarkup: diagnosis.svg,
+          label: (data.label || label).trim(),
+          fkAnimation: fk,
         };
         const attempt: GenerationDebugAttempt = {
           label,
@@ -123,12 +125,11 @@ export async function POST(request: NextRequest) {
           finishReason: meta.finishReason,
           usageMetadata: meta.usageMetadata,
           durationMs: meta.durationMs,
-          rawOutput: raw,
-          sanitizedLength: diagnosis.svg.length,
+          rawOutput: rawText,
         };
         return { option, attempt };
       } catch (err) {
-        const reason = err instanceof Error ? err.message : 'Animation generation failed';
+        const reason = err instanceof Error ? err.message : 'FK animation generation failed';
         const attempt: GenerationDebugAttempt = {
           label,
           userPrompt,
@@ -165,7 +166,7 @@ export async function POST(request: NextRequest) {
         temperature,
         thinkingBudget,
         timeoutMs,
-        systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
+        systemInstruction: FK_ANIMATION_SYSTEM_PROMPT,
         attempts,
       }
     : undefined;
@@ -173,7 +174,7 @@ export async function POST(request: NextRequest) {
   if (cleaned.length === 0) {
     return NextResponse.json(
       {
-        error: firstErr || 'AI did not return valid SMIL SVG markup. Try again.',
+        error: firstErr || 'AI did not return valid FK animation keyframes. Try again.',
         ...(debug ? { debug } : {}),
       },
       { status: 502 }

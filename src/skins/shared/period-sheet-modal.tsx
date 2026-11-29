@@ -228,6 +228,7 @@ export function PeriodSheetModal({
     if (!base) return;
     setAiDraft({
       ...base,
+      fkAnimation: option.fkAnimation,
       svgMarkup: option.svgMarkup,
       svgFrames: option.svgFrames,
     });
@@ -446,6 +447,7 @@ export function PeriodSheetModal({
               <AnimationOptionPicker
                 animStyle={aiDraft.animStyle}
                 options={animOptions}
+                selectedFk={aiDraft.fkAnimation}
                 selectedMarkup={aiDraft.svgMarkup}
                 selectedFrames={aiDraft.svgFrames}
                 loading={animLoading}
@@ -504,6 +506,7 @@ export function PeriodSheetModal({
               <AnimationOptionPicker
                 animStyle={attachedGuide.animStyle}
                 options={animOptions}
+                selectedFk={attachedGuide.fkAnimation}
                 selectedMarkup={attachedGuide.svgMarkup}
                 selectedFrames={attachedGuide.svgFrames}
                 loading={animLoading}

@@ -2,22 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { EQUIPMENT_CATALOG } from '@/data/equipment';
 import { EXERCISE_CATALOG, type ExerciseGuide } from '@/data/exercises';
 import { verifyAdminRequest } from '@/lib/admin-auth';
-import { BIOMECHANICS_SVG_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
+import { FK_ANIMATION_SYSTEM_PROMPT } from '@/lib/biomechanics-prompt';
 import {
   findSimilarExercises,
   getExerciseFromLibrary,
   saveExerciseToLibrary,
   slugifyExerciseName,
 } from '@/lib/exercise-library';
+import { sanitizeFkSpec } from '@/lib/fk-engine';
 import {
   callGeminiJsonWithMeta,
-  callGeminiTextWithMeta,
   checkRateLimit,
   getGeminiModel,
   isGeminiConfigured,
 } from '@/lib/gemini';
 import type { GenerationDebugAttempt, GenerationDebugBatch } from '@/lib/generation-debug';
-import { diagnoseAnimatedSvg } from '@/lib/svg-sanitize';
 
 const GENERIC_NOISE_RE =
   /^(work|rest|prepare|prep|ready|go|break|pause|recover|recovery|descanso|recup|switch|round\s*\d*|set\s*\d*|interval\s*\d*|cycle\s*\d*|\d+|)$/i;
@@ -56,7 +55,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 2. Gemini Flash generation: structured coaching notes + biomechanical SMIL SVG in parallel
   if (!isGeminiConfigured()) {
     return NextResponse.json({
       isExercise: false,
@@ -95,13 +93,11 @@ Rules:
 - steps: 3 to 4 crisp, actionable form cues.`;
 
     const notesUserPrompt = `Generate form notes for exercise: "${rawName}".${extraHint ? ` Additional description: ${extraHint}` : ''}`;
-
     const notesTemperature = forceRegenerate ? 0.55 : 0.25;
-    const svgTemperature = 0.35;
-    const svgThinkingBudget = 2048;
-    const svgTimeoutMs = 45_000;
+    const fkTemperature = 0.25;
+    const fkTimeoutMs = 25_000;
 
-    // 1. Generate coaching notes first (~1.5s) so the SVG engine gets exact posture cues (e.g. "Lie on a flat bench...")
+    // 1. Fast coaching notes call (~1.5s)
     const notesCall = await callGeminiJsonWithMeta<{
       isExercise: boolean;
       exercise?: ExerciseGuide;
@@ -113,7 +109,7 @@ Rules:
     });
 
     const notesResult = notesCall.data;
-    const svgExerciseInput = [
+    const fkExerciseInput = [
       `Exercise: ${notesResult.exercise?.displayName || rawName}`,
       extraHint ? `Additional description: ${extraHint}` : '',
       notesResult.exercise?.shortCue ? `Coaching cue: ${notesResult.exercise.shortCue}` : '',
@@ -123,27 +119,27 @@ Rules:
     ]
       .filter(Boolean)
       .join('\n');
-    const svgUserPrompt = `**Exercise Input:**\n${svgExerciseInput}`;
+    const fkUserPrompt = `Generate FK keyframes for:\n${fkExerciseInput}`;
 
-    // 2. Generate the biomechanical SMIL SVG with full posture & step context
-    const svgStartedAt = Date.now();
-    const svgCall = notesResult.isExercise
-      ? await callGeminiTextWithMeta({
-          systemInstruction: BIOMECHANICS_SVG_SYSTEM_PROMPT,
-          turns: [{ role: 'user', text: svgUserPrompt }],
-          temperature: svgTemperature,
-          thinkingBudget: svgThinkingBudget,
-          timeoutMs: svgTimeoutMs,
+    // 2. Fast FK joint-angle call (~1.5s) using the generated posture & step cues
+    const fkStartedAt = Date.now();
+    const fkCall = notesResult.isExercise
+      ? await callGeminiJsonWithMeta<{ label?: string; fkAnimation?: unknown }>({
+          systemInstruction: FK_ANIMATION_SYSTEM_PROMPT,
+          turns: [{ role: 'user', text: fkUserPrompt }],
+          temperature: fkTemperature,
+          thinkingBudget: 0,
+          timeoutMs: fkTimeoutMs,
         })
           .then(res => ({ ok: true as const, ...res }))
           .catch(err => ({
             ok: false as const,
-            error: err instanceof Error ? err.message : 'SVG generation failed',
-            durationMs: Date.now() - svgStartedAt,
+            error: err instanceof Error ? err.message : 'FK animation generation failed',
+            durationMs: Date.now() - fkStartedAt,
           }))
       : { ok: false as const, error: 'Skipped (not an exercise)', durationMs: 0 };
 
-    const svgDiagnosis = svgCall.ok ? diagnoseAnimatedSvg(svgCall.text) : { svg: null, reason: svgCall.error };
+    const cleanFk = fkCall.ok ? sanitizeFkSpec(fkCall.data.fkAnimation) : null;
 
     if (notesResult.isExercise && notesResult.exercise) {
       notesResult.exercise.slug = slugifyExerciseName(notesResult.exercise.slug || rawName);
@@ -153,8 +149,8 @@ Rules:
           rawName.toLowerCase(),
         ];
       }
-      if (svgDiagnosis.svg) {
-        notesResult.exercise.svgMarkup = svgDiagnosis.svg;
+      if (cleanFk) {
+        notesResult.exercise.fkAnimation = cleanFk;
       }
       // Auto-queue newly generated animations into admin triage (without overwriting an already-approved entry)
       const existing = await getExerciseFromLibrary(notesResult.exercise.slug).catch(() => null);
@@ -167,24 +163,23 @@ Rules:
 
     let debug: GenerationDebugBatch | undefined;
     if (admin) {
-      const svgAttempt: GenerationDebugAttempt = svgCall.ok
+      const fkAttempt: GenerationDebugAttempt = fkCall.ok
         ? {
-            label: 'Initial Biomechanics SVG',
-            userPrompt: svgUserPrompt,
-            status: svgDiagnosis.svg ? 'ok' : 'rejected',
-            reason: svgDiagnosis.reason,
-            finishReason: svgCall.meta.finishReason,
-            usageMetadata: svgCall.meta.usageMetadata,
-            durationMs: svgCall.meta.durationMs,
-            rawOutput: svgCall.text,
-            sanitizedLength: svgDiagnosis.svg?.length,
+            label: 'Initial FK Joint Angles',
+            userPrompt: fkUserPrompt,
+            status: cleanFk ? 'ok' : 'rejected',
+            reason: cleanFk ? undefined : 'Invalid FK keyframes',
+            finishReason: fkCall.meta.finishReason,
+            usageMetadata: fkCall.meta.usageMetadata,
+            durationMs: fkCall.meta.durationMs,
+            rawOutput: fkCall.rawText,
           }
         : {
-            label: 'Initial Biomechanics SVG',
-            userPrompt: svgUserPrompt,
+            label: 'Initial FK Joint Angles',
+            userPrompt: fkUserPrompt,
             status: 'error',
-            reason: svgCall.error,
-            durationMs: svgCall.durationMs,
+            reason: fkCall.error,
+            durationMs: fkCall.durationMs,
           };
 
       const notesAttempt: GenerationDebugAttempt = {
@@ -203,11 +198,11 @@ Rules:
         endpoint: '/api/ai/classify-exercise',
         exerciseName: rawName,
         model: getGeminiModel(),
-        temperature: svgTemperature,
-        thinkingBudget: svgThinkingBudget,
-        timeoutMs: svgTimeoutMs,
-        systemInstruction: `=== BIOMECHANICS SVG SYSTEM PROMPT ===\n${BIOMECHANICS_SVG_SYSTEM_PROMPT}\n\n=== COACHING NOTES SYSTEM PROMPT ===\n${notesSystemPrompt}`,
-        attempts: [svgAttempt, notesAttempt],
+        temperature: fkTemperature,
+        thinkingBudget: 0,
+        timeoutMs: fkTimeoutMs,
+        systemInstruction: `=== FK ANIMATION SYSTEM PROMPT ===\n${FK_ANIMATION_SYSTEM_PROMPT}\n\n=== COACHING NOTES SYSTEM PROMPT ===\n${notesSystemPrompt}`,
+        attempts: [fkAttempt, notesAttempt],
       };
     }
 

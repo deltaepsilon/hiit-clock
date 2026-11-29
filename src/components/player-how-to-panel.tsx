@@ -272,6 +272,7 @@ export function PlayerHowToPanel({
           <AnimationOptionPicker
             animStyle={guide.animStyle}
             options={animOptions}
+            selectedFk={guide.fkAnimation}
             selectedMarkup={guide.svgMarkup}
             selectedFrames={guide.svgFrames}
             loading={animLoading}

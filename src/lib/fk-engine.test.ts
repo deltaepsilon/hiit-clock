@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'bun:test';
+import {
+  BUILTIN_FK_BY_STYLE,
+  FK_SEGMENTS,
+  sampleFkKeyframe,
+  sanitizeFkSpec,
+  solveFkPose,
+  type FkAnimationSpec,
+  type Point2D,
+} from './fk-engine';
+
+function dist(a: Point2D, b: Point2D): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+describe('fk-engine', () => {
+  it('maintains exact rigid segment lengths across all interpolated frames', () => {
+    const frontSquat: FkAnimationSpec = {
+      posture: 'standing',
+      view: 'side',
+      equipment: 'barbell',
+      durationSec: 3.4,
+      peakHold: 0.16,
+      highlightJoint: 'knee',
+      keyframes: [
+        {
+          torso: 4,
+          nearHip: 4,
+          farHip: 0,
+          nearKnee: 6,
+          farKnee: 4,
+          nearShoulder: 78,
+          farShoulder: 74,
+          nearElbow: 138,
+          farElbow: 135,
+        },
+        {
+          torso: 16,
+          nearHip: 86,
+          farHip: 82,
+          nearKnee: 122,
+          farKnee: 118,
+          nearShoulder: 86,
+          farShoulder: 82,
+          nearElbow: 138,
+          farElbow: 135,
+        },
+      ],
+    };
+
+    for (let i = 0; i <= 10; i++) {
+      const kf = sampleFkKeyframe(frontSquat, i / 10);
+      const pose = solveFkPose(frontSquat, kf);
+
+      expect(Math.abs(dist(pose.hip, pose.shoulder) - FK_SEGMENTS.TORSO)).toBeLessThan(0.01);
+      expect(Math.abs(dist(pose.shoulder, pose.nearElbow) - FK_SEGMENTS.UPPER_ARM)).toBeLessThan(0.01);
+      expect(Math.abs(dist(pose.nearElbow, pose.nearHand) - FK_SEGMENTS.FOREARM)).toBeLessThan(0.01);
+      expect(Math.abs(dist(pose.hip, pose.nearKnee) - FK_SEGMENTS.THIGH)).toBeLessThan(0.01);
+      expect(Math.abs(dist(pose.nearKnee, pose.nearAnkle) - FK_SEGMENTS.SHIN)).toBeLessThan(0.01);
+
+      // Feet remain firmly planted on GROUND_Y
+      expect(Math.abs(Math.max(pose.nearAnkle.y, pose.farAnkle.y) - FK_SEGMENTS.GROUND_Y)).toBeLessThan(0.01);
+    }
+  });
+
+  it('anchors supine bench press horizontally onto the bench surface', () => {
+    const benchPress: FkAnimationSpec = {
+      posture: 'supine',
+      view: 'side',
+      equipment: 'bench-barbell',
+      keyframes: [
+        {
+          torso: -90,
+          nearHip: 78,
+          farHip: 75,
+          nearKnee: 85,
+          farKnee: 82,
+          nearShoulder: 180,
+          farShoulder: 176,
+          nearElbow: 6,
+          farElbow: 6,
+        },
+        {
+          torso: -90,
+          nearHip: 78,
+          farHip: 75,
+          nearKnee: 85,
+          farKnee: 82,
+          nearShoulder: 40,
+          farShoulder: 38,
+          nearElbow: 115,
+          farElbow: 112,
+        },
+      ],
+    };
+
+    const pose = solveFkPose(benchPress, benchPress.keyframes[0]);
+    expect(Math.abs(pose.shoulder.y - pose.hip.y)).toBeLessThan(0.1);
+    expect(pose.shoulder.y).toBeLessThan(FK_SEGMENTS.BENCH_Y);
+    expect(pose.nearHand.y).toBeLessThan(pose.shoulder.y - 50); // Arms pressing straight up
+  });
+
+  it('anchors hanging pull-up hands directly onto the overhead bar', () => {
+    const pullup = BUILTIN_FK_BY_STYLE.pull;
+    for (const u of [0, 0.25, 0.5, 0.75]) {
+      const pose = solveFkPose(pullup, sampleFkKeyframe(pullup, u));
+      expect(Math.abs(pose.nearHand.y - FK_SEGMENTS.BAR_Y)).toBeLessThan(0.01);
+    }
+  });
+
+  it('sanitizes and clamps out-of-range AI keyframes safely', () => {
+    const clean = sanitizeFkSpec({
+      posture: 'standing',
+      view: 'side',
+      equipment: 'barbell',
+      keyframes: [
+        { torso: 5, nearHip: 10, nearKnee: -20, nearShoulder: 80, nearElbow: 400 },
+        { torso: 20, nearHip: 90, nearKnee: 200, nearShoulder: 90, nearElbow: 130 },
+      ],
+    });
+    expect(clean).not.toBeNull();
+    expect(clean!.keyframes[0].nearKnee).toBe(0);
+    expect(clean!.keyframes[0].nearElbow).toBe(155);
+    expect(clean!.keyframes[1].nearKnee).toBe(150);
+  });
+});

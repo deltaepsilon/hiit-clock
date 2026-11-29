@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { FkSkeletonSvg } from '@/components/fk-skeleton-svg';
 import type { ExerciseGuide } from '@/data/exercises';
+import { BUILTIN_FK_BY_STYLE, sanitizeFkSpec, type FkAnimationSpec } from '@/lib/fk-engine';
 import { sanitizeAnimatedSvg, sanitizeSvgFrame } from '@/lib/svg-sanitize';
 
 /**
@@ -77,26 +79,30 @@ const BUILTIN_FRAMES: Record<ExerciseGuide['animStyle'], readonly [string, strin
 
 export function ExerciseLoopSvg({
   style,
+  fkAnimation,
   svgMarkup,
   svgFrames,
   size = 84,
 }: {
   style: ExerciseGuide['animStyle'];
+  fkAnimation?: FkAnimationSpec;
   svgMarkup?: string;
   svgFrames?: string[];
   size?: number;
 }) {
+  const cleanFk = sanitizeFkSpec(fkAnimation);
   const cleanSmil = sanitizeAnimatedSvg(svgMarkup);
   const customFrames = (svgFrames ?? [])
     .map(sanitizeSvgFrame)
     .filter((f): f is string => Boolean(f));
+  const fallbackFk = BUILTIN_FK_BY_STYLE[style] ?? BUILTIN_FK_BY_STYLE.squat;
   const frames: readonly string[] =
     customFrames.length >= 2 ? customFrames : BUILTIN_FRAMES[style] ?? BUILTIN_FRAMES.squat;
 
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(() => {
-    if (cleanSmil) return;
+    if (cleanFk || cleanSmil || customFrames.length < 2) return;
     setFrameIndex(0);
     if (frames.length <= 1) return;
     if (
@@ -113,9 +119,14 @@ export function ExerciseLoopSvg({
       setFrameIndex(sequence[step]);
     }, 620);
     return () => window.clearInterval(id);
-  }, [cleanSmil, frames.length, style, customFrames.length]);
+  }, [cleanFk, cleanSmil, frames.length, style, customFrames.length]);
 
-  // Smooth SMIL-animated standalone <svg viewBox="0 0 300 300">
+  // 1. Primary: deterministic 60fps Forward-Kinematics skeleton
+  if (cleanFk) {
+    return <FkSkeletonSvg spec={cleanFk} size={size} />;
+  }
+
+  // 2. Legacy: standalone SMIL-animated <svg>
   if (cleanSmil) {
     return (
       <div
@@ -131,44 +142,49 @@ export function ExerciseLoopSvg({
     );
   }
 
-  const activeMarkup = frames[frameIndex] ?? frames[0];
-
-  return (
-    <div
-      className="flex shrink-0 flex-col items-center justify-center rounded-lg p-1.5"
-      style={{
-        width: size,
-        height: size + 12,
-        backgroundColor: 'var(--skin-bg)',
-        border: '1.5px solid var(--skin-border)',
-      }}
-      aria-hidden="true"
-    >
-      <svg
-        width={size - 14}
-        height={size - 14}
-        viewBox="0 0 64 64"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        dangerouslySetInnerHTML={{ __html: activeMarkup }}
-      />
-      <div className="mt-1 flex items-center gap-1">
-        {frames.map((_, idx) => (
-          <span
-            key={idx}
-            className="h-1.5 w-1.5 rounded-full transition-opacity"
-            style={{
-              backgroundColor: idx === frameIndex ? 'var(--skin-accent)' : 'var(--skin-ink-muted)',
-              opacity: idx === frameIndex ? 1 : 0.3,
-            }}
-          />
-        ))}
+  // 3. Legacy: custom 3-frame SVG markup
+  if (customFrames.length >= 2) {
+    const activeMarkup = frames[frameIndex] ?? frames[0];
+    return (
+      <div
+        className="flex shrink-0 flex-col items-center justify-center rounded-lg p-1.5"
+        style={{
+          width: size,
+          height: size + 12,
+          backgroundColor: 'var(--skin-bg)',
+          border: '1.5px solid var(--skin-border)',
+        }}
+        aria-hidden="true"
+      >
+        <svg
+          width={size - 14}
+          height={size - 14}
+          viewBox="0 0 64 64"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          dangerouslySetInnerHTML={{ __html: activeMarkup }}
+        />
+        <div className="mt-1 flex items-center gap-1">
+          {frames.map((_, idx) => (
+            <span
+              key={idx}
+              className="h-1.5 w-1.5 rounded-full transition-opacity"
+              style={{
+                backgroundColor: idx === frameIndex ? 'var(--skin-accent)' : 'var(--skin-ink-muted)',
+                opacity: idx === frameIndex ? 1 : 0.3,
+              }}
+            />
+          ))}
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  // 4. Default: built-in 60fps FK preset for movement style
+  return <FkSkeletonSvg spec={fallbackFk} size={size} />;
 }
 
 export function ExerciseGuideCard({
@@ -191,6 +207,7 @@ export function ExerciseGuideCard({
       <div className="flex items-start gap-3">
         <ExerciseLoopSvg
           style={exercise.animStyle}
+          fkAnimation={exercise.fkAnimation}
           svgMarkup={exercise.svgMarkup}
           svgFrames={exercise.svgFrames}
           size={92}
