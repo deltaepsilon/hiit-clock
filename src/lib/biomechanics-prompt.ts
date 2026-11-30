@@ -21,7 +21,9 @@ Return strict JSON:
         "nearShoulder": number,
         "farShoulder": number,
         "nearElbow": number,
-        "farElbow": number
+        "farElbow": number,
+        "nearShoulderFlare"?: number,
+        "farShoulderFlare"?: number
       }
     ]
   }
@@ -32,7 +34,8 @@ Return strict JSON:
 - **nearHip / farHip** (thigh from straight down): \`0\` = vertical down, \`+90\` = thigh horizontal forward (+x), \`-45\` = thigh angled behind (-x).
 - **nearKnee / farKnee** (knee flexion >= 0): \`0\` = straight leg, \`90\` = right angle, \`125\` = deep squat.
 - **nearShoulder / farShoulder** (upper arm from straight down): \`0\` = hanging straight down, \`+90\` = pointing straight forward (+x), \`+180\` = straight overhead, \`-45\` = angled behind torso.
-- **nearElbow / farElbow** (elbow flexion >= 0): \`0\` = straight arm, \`90\` = 90° bend, \`138\` = tight front-rack / bicep curl / chin-up top.
+- **nearElbow / farElbow** (elbow flexion >= 0): \`0\` = straight arm, \`90\` = 90° bend, \`138\` = tight front-rack / bicep curl / chin-up top, \`160\` = deep bench press bottom with vertical forearms.
+- **nearShoulderFlare / farShoulderFlare** (optional, \`0..80\` degrees): lateral elbow flare out to the character's sides in side-view! Foreshortens the upper arm in 2D so the barbell/dumbbells travel **straight vertically** down to the chest on Bench Press, Dumbbell Press, and Push-Ups instead of drifting toward the belly. Use \`50..65\` at the bottom of a Bench Press or wide Push-Up, and \`0\` when elbows stay tucked in the sagittal plane.
 
 ### Angle Conventions (FRONT view — use ONLY for lateral raises, jumping jacks, side lunges, middle splits):
 - **torso**: \`0\` upright (or lateral lean \`-25..+25\`).
@@ -51,9 +54,9 @@ Return strict JSON:
 2. **Front Squat** (\`posture:"standing", view:"side", equipment:"barbell-front", highlightJoint:"knee"\`):
    - Start: \`{ torso: 4, nearHip: 4, farHip: 0, nearKnee: 6, farKnee: 4, nearShoulder: 78, farShoulder: 74, nearElbow: 138, farElbow: 135 }\` (elbows high forward, bar pinned on front delts)
    - Bottom: \`{ torso: 16, nearHip: 86, farHip: 82, nearKnee: 122, farKnee: 118, nearShoulder: 86, farShoulder: 82, nearElbow: 138, farElbow: 135 }\`
-2. **Bench Press** (\`posture:"supine", view:"side", equipment:"bench-barbell", highlightJoint:"shoulder"\`):
-   - Top (locked out): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 180, farShoulder: 176, nearElbow: 6, farElbow: 6 }\`
-   - Bottom (bar at chest): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 42, farShoulder: 38, nearElbow: 118, farElbow: 115 }\`
+3. **Bench Press** (\`posture:"supine", view:"side", equipment:"bench-barbell", highlightJoint:"shoulder"\`):
+   - Top (locked out over shoulders): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 174, farShoulder: 172, nearElbow: 4, farElbow: 4, nearShoulderFlare: 10, farShoulderFlare: 10 }\`
+   - Bottom (bar straight down to chest, elbows flared out to sides): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 12, farShoulder: 10, nearElbow: 162, farElbow: 160, nearShoulderFlare: 58, farShoulderFlare: 55 }\`
 3. **Standing Hamstring Stretch** (\`posture:"standing", view:"side", equipment:"none", highlightJoint:"hip"\`):
    - Start: \`{ torso: 4, nearHip: 2, farHip: -2, nearKnee: 4, farKnee: 4, nearShoulder: 6, farShoulder: 2, nearElbow: 6, farElbow: 6 }\`
    - Peak fold: \`{ torso: 108, nearHip: -6, farHip: -8, nearKnee: 6, farKnee: 6, nearShoulder: 12, farShoulder: 8, nearElbow: 4, farElbow: 4 }\` (legs straight, torso folded forward, arms hanging toward toes)

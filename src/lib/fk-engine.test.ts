@@ -63,7 +63,7 @@ describe('fk-engine', () => {
     }
   });
 
-  it('anchors supine bench press horizontally onto the bench surface', () => {
+  it('anchors supine bench press horizontally and drops bar straight down to chest with shoulder flare', () => {
     const benchPress: FkAnimationSpec = {
       posture: 'supine',
       view: 'side',
@@ -75,10 +75,12 @@ describe('fk-engine', () => {
           farHip: 75,
           nearKnee: 85,
           farKnee: 82,
-          nearShoulder: 180,
-          farShoulder: 176,
-          nearElbow: 6,
-          farElbow: 6,
+          nearShoulder: 174,
+          farShoulder: 172,
+          nearElbow: 4,
+          farElbow: 4,
+          nearShoulderFlare: 10,
+          farShoulderFlare: 10,
         },
         {
           torso: -90,
@@ -86,18 +88,23 @@ describe('fk-engine', () => {
           farHip: 75,
           nearKnee: 85,
           farKnee: 82,
-          nearShoulder: 40,
-          farShoulder: 38,
-          nearElbow: 115,
-          farElbow: 112,
+          nearShoulder: 12,
+          farShoulder: 10,
+          nearElbow: 162,
+          farElbow: 160,
+          nearShoulderFlare: 58,
+          farShoulderFlare: 55,
         },
       ],
     };
 
-    const pose = solveFkPose(benchPress, benchPress.keyframes[0]);
-    expect(Math.abs(pose.shoulder.y - pose.hip.y)).toBeLessThan(0.1);
-    expect(pose.shoulder.y).toBeLessThan(FK_SEGMENTS.BENCH_Y);
-    expect(pose.nearHand.y).toBeLessThan(pose.shoulder.y - 50); // Arms pressing straight up
+    const topPose = solveFkPose(benchPress, benchPress.keyframes[0]);
+    const botPose = solveFkPose(benchPress, benchPress.keyframes[1]);
+    expect(Math.abs(topPose.shoulder.y - topPose.hip.y)).toBeLessThan(0.1);
+    expect(topPose.shoulder.y).toBeLessThan(FK_SEGMENTS.BENCH_Y);
+    expect(topPose.nearHand.y).toBeLessThan(topPose.shoulder.y - 50); // Locked out vertically
+    expect(Math.abs(topPose.nearHand.x - botPose.nearHand.x)).toBeLessThan(8); // Straight vertical bar path
+    expect(botPose.nearHand.y).toBeGreaterThan(topPose.nearHand.y + 40); // Lowers down to chest
   });
 
   it('anchors hanging pull-up hands directly onto the overhead bar', () => {
@@ -120,7 +127,7 @@ describe('fk-engine', () => {
     });
     expect(clean).not.toBeNull();
     expect(clean!.keyframes[0].nearKnee).toBe(0);
-    expect(clean!.keyframes[0].nearElbow).toBe(155);
+    expect(clean!.keyframes[0].nearElbow).toBe(170);
     expect(clean!.keyframes[1].nearKnee).toBe(150);
   });
 });

@@ -39,6 +39,11 @@ export interface FkKeyframe {
   /** Elbow flexion in degrees (>= 0): 0 = straight arm, 90 = 90° bend, 145 = tight rack/curl. */
   nearElbow: number;
   farElbow: number;
+  /** Optional lateral elbow flare (abduction out to the sides in side-view, 0..80°).
+   *  Foreshortens upper arm in 2D side-view so Bench Press / Push-Up bars travel straight down to the chest.
+   */
+  nearShoulderFlare?: number;
+  farShoulderFlare?: number;
 }
 
 export interface FkAnimationSpec {
@@ -164,7 +169,8 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
     const nearHip = clamp(num(k.nearHip, 0), -135, 165);
     const nearKnee = clamp(num(k.nearKnee, 0), 0, 150);
     const nearShoulder = clamp(num(k.nearShoulder, 0), -180, 220);
-    const nearElbow = clamp(num(k.nearElbow, 0), 0, 155);
+    const nearElbow = clamp(num(k.nearElbow, 0), 0, 170);
+    const nearShoulderFlare = clamp(num(k.nearShoulderFlare, 0), 0, 80);
     return {
       torso: clamp(num(k.torso, 0), -110, 130),
       nearHip,
@@ -174,7 +180,13 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
       nearShoulder,
       farShoulder: clamp(num(k.farShoulder, nearShoulder), -180, 220),
       nearElbow,
-      farElbow: clamp(num(k.farElbow, nearElbow), 0, 155),
+      farElbow: clamp(num(k.farElbow, nearElbow), 0, 170),
+      ...(nearShoulderFlare > 0 || num(k.farShoulderFlare, 0) > 0
+        ? {
+            nearShoulderFlare,
+            farShoulderFlare: clamp(num(k.farShoulderFlare, nearShoulderFlare), 0, 80),
+          }
+        : {}),
     };
   });
 
@@ -230,6 +242,8 @@ export function sampleFkKeyframe(spec: FkAnimationSpec, u: number): FkKeyframe {
     farShoulder: lerp(a.farShoulder, b.farShoulder, localT),
     nearElbow: lerp(a.nearElbow, b.nearElbow, localT),
     farElbow: lerp(a.farElbow, b.farElbow, localT),
+    nearShoulderFlare: lerp(a.nearShoulderFlare ?? 0, b.nearShoulderFlare ?? 0, localT),
+    farShoulderFlare: lerp(a.farShoulderFlare ?? 0, b.farShoulderFlare ?? 0, localT),
   };
 }
 
@@ -390,11 +404,12 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
     y: neck.y - Math.cos(tRad) * S.HEAD_R,
   };
 
-  // Near & far arms
+  // Near & far arms (with optional lateral elbow flare foreshortening for Bench Press / Push-Ups)
+  const nArmLen = S.UPPER_ARM * Math.cos(degToRad(clamp(kf.nearShoulderFlare ?? 0, 0, 80)));
   const nArmRad = degToRad(kf.nearShoulder);
   const nearElbow: Point2D = {
-    x: shoulder.x + Math.sin(nArmRad) * S.UPPER_ARM,
-    y: shoulder.y + Math.cos(nArmRad) * S.UPPER_ARM,
+    x: shoulder.x + Math.sin(nArmRad) * nArmLen,
+    y: shoulder.y + Math.cos(nArmRad) * nArmLen,
   };
   const nForeRad = nArmRad + degToRad(kf.nearElbow);
   const nearHand: Point2D = {
@@ -402,10 +417,11 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
     y: nearElbow.y + Math.cos(nForeRad) * S.FOREARM,
   };
 
+  const fArmLen = S.UPPER_ARM * Math.cos(degToRad(clamp(kf.farShoulderFlare ?? 0, 0, 80)));
   const fArmRad = degToRad(kf.farShoulder);
   const farElbow: Point2D = {
-    x: shoulder.x + Math.sin(fArmRad) * S.UPPER_ARM,
-    y: shoulder.y + Math.cos(fArmRad) * S.UPPER_ARM,
+    x: shoulder.x + Math.sin(fArmRad) * fArmLen,
+    y: shoulder.y + Math.cos(fArmRad) * fArmLen,
   };
   const fForeRad = fArmRad + degToRad(kf.farElbow);
   const farHand: Point2D = {
