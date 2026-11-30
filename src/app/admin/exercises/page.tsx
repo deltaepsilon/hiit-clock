@@ -686,8 +686,8 @@ export default function AdminExercisesPage() {
                     <td className="whitespace-nowrap p-3 text-[11px] opacity-75">
                       {formatTimestamp(row.updatedAt)}
                     </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap justify-end gap-1.5">
+                    <td className="relative p-3 align-middle pb-8">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
                         {row.triageStatus !== 'approved' ? (
                           <button
                             type="button"
@@ -729,19 +729,20 @@ export default function AdminExercisesPage() {
                         >
                           <Edit3 className="h-3 w-3" /> Edit
                         </button>
-                        {row.source === 'library' && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleDelete(row)}
-                            aria-label={`Delete ${row.displayName}`}
-                            className="inline-flex cursor-pointer items-center justify-center p-1.5 text-red-500 hover:bg-red-500/10 disabled:opacity-50"
-                            style={{ borderRadius: 'var(--skin-radius)' }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
                       </div>
+                      {row.source === 'library' && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDelete(row)}
+                          aria-label={`Delete ${row.displayName}`}
+                          title="Delete from library"
+                          className="absolute bottom-2 right-3 inline-flex cursor-pointer items-center justify-center p-1 text-red-500/80 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
+                          style={{ borderRadius: 'var(--skin-radius)' }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
