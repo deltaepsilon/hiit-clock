@@ -172,7 +172,7 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
     const nearElbow = clamp(num(k.nearElbow, 0), 0, 170);
     const nearShoulderFlare = clamp(num(k.nearShoulderFlare, 0), 0, 80);
     return {
-      torso: clamp(num(k.torso, 0), -110, 130),
+      torso: clamp(num(k.torso, 0), -110, 165),
       nearHip,
       farHip: clamp(num(k.farHip, nearHip), -135, 165),
       nearKnee,

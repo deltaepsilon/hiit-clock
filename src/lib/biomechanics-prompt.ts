@@ -57,9 +57,10 @@ Return strict JSON:
 3. **Bench Press** (\`posture:"supine", view:"side", equipment:"bench-barbell", highlightJoint:"shoulder"\`):
    - Top (locked out over shoulders): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 174, farShoulder: 172, nearElbow: 4, farElbow: 4, nearShoulderFlare: 10, farShoulderFlare: 10 }\`
    - Bottom (bar straight down to chest, elbows flared out to sides): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 12, farShoulder: 10, nearElbow: 162, farElbow: 160, nearShoulderFlare: 58, farShoulderFlare: 55 }\`
-3. **Standing Hamstring Stretch** (\`posture:"standing", view:"side", equipment:"none", highlightJoint:"hip"\`):
+4. **Standing Hamstring Stretch / Forward Fold** (\`posture:"standing", view:"side", equipment:"none", highlightJoint:"hip"\`):
+   - Note: Pushing hips BACK behind the heels for balance requires POSITIVE \`nearHip\` (\`+12..+18\`), deep \`torso\` (\`122..135\`), and arms reaching slightly back toward the toes (\`nearShoulder: -24\`)!
    - Start: \`{ torso: 4, nearHip: 2, farHip: -2, nearKnee: 4, farKnee: 4, nearShoulder: 6, farShoulder: 2, nearElbow: 6, farElbow: 6 }\`
-   - Peak fold: \`{ torso: 108, nearHip: -6, farHip: -8, nearKnee: 6, farKnee: 6, nearShoulder: 12, farShoulder: 8, nearElbow: 4, farElbow: 4 }\` (legs straight, torso folded forward, arms hanging toward toes)
+   - Peak fold (hands touching toes): \`{ torso: 124, nearHip: 14, farHip: 12, nearKnee: 4, farKnee: 4, nearShoulder: -24, farShoulder: -26, nearElbow: 10, farElbow: 10 }\`
 4. **Pull-Up** (\`posture:"hanging", view:"side", equipment:"pullup-bar", highlightJoint:"shoulder"\`):
    - Dead hang: \`{ torso: 4, nearHip: -6, farHip: -10, nearKnee: 24, farKnee: 28, nearShoulder: 175, farShoulder: 172, nearElbow: 8, farElbow: 8 }\`
    - Top: \`{ torso: 10, nearHip: -4, farHip: -8, nearKnee: 32, farKnee: 36, nearShoulder: 36, farShoulder: 32, nearElbow: 132, farElbow: 130 }\``;

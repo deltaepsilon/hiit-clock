@@ -73,6 +73,13 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
   const displayNearHand = isBackBarbell || isFrontBarbell ? barbellPos : p.nearHand;
   const displayFarHand = isBackBarbell || isFrontBarbell ? barbellPos : p.farHand;
 
+  // Natural spinal rounding for deep forward folds / hamstring stretches (torso > 95° in side view)
+  const foldFlex = !isFront && spec.posture === 'standing' && kf.torso > 95
+    ? Math.min(1, (kf.torso - 95) / 40)
+    : 0;
+  const spineMidX = (p.hip.x + p.shoulder.x) / 2 - fwdX * (foldFlex * 14);
+  const spineMidY = (p.hip.y + p.shoulder.y) / 2 - fwdY * (foldFlex * 14);
+
   return (
     <div
       className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f8fafc] p-1"
@@ -167,7 +174,13 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
               />
             </>
           )}
-          <line x1={p.hip.x} y1={p.hip.y} x2={p.shoulder.x} y2={p.shoulder.y} />
+          {foldFlex > 0.05 ? (
+            <path
+              d={`M ${p.hip.x} ${p.hip.y} Q ${spineMidX} ${spineMidY} ${p.shoulder.x} ${p.shoulder.y}`}
+            />
+          ) : (
+            <line x1={p.hip.x} y1={p.hip.y} x2={p.shoulder.x} y2={p.shoulder.y} />
+          )}
           <line x1={p.shoulder.x} y1={p.shoulder.y} x2={p.neck.x} y2={p.neck.y} strokeWidth="5.5" />
           <circle cx={p.head.x} cy={p.head.y} r={S.HEAD_R} fill="#1e293b" stroke="none" />
         </g>

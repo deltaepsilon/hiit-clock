@@ -115,6 +115,41 @@ describe('fk-engine', () => {
     }
   });
 
+  it('reaches hands directly to the toes on a standing hamstring stretch', () => {
+    const fold: FkAnimationSpec = {
+      posture: 'standing',
+      view: 'side',
+      equipment: 'none',
+      keyframes: [
+        {
+          torso: 4,
+          nearHip: 2,
+          farHip: -2,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 6,
+          farShoulder: 2,
+          nearElbow: 6,
+          farElbow: 6,
+        },
+        {
+          torso: 124,
+          nearHip: 14,
+          farHip: 12,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: -24,
+          farShoulder: -26,
+          nearElbow: 10,
+          farElbow: 10,
+        },
+      ],
+    };
+
+    const peak = solveFkPose(fold, fold.keyframes[1]);
+    expect(dist(peak.nearHand, peak.nearToe)).toBeLessThan(15);
+  });
+
   it('sanitizes and clamps out-of-range AI keyframes safely', () => {
     const clean = sanitizeFkSpec({
       posture: 'standing',
