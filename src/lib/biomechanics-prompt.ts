@@ -7,7 +7,7 @@ Return strict JSON:
   "fkAnimation": {
     "posture": "standing" | "supine" | "prone" | "seated" | "hanging",
     "view": "side" | "front",
-    "equipment": "none" | "barbell" | "dumbbells" | "kettlebell" | "pullup-bar" | "bench-barbell" | "bench-dumbbells" | "bench-bodyweight" | "box",
+    "equipment": "none" | "barbell" | "barbell-back" | "barbell-front" | "dumbbells" | "kettlebell" | "pullup-bar" | "bench-barbell" | "bench-dumbbells" | "bench-bodyweight" | "box",
     "durationSec": number,
     "peakHold": number,
     "highlightJoint": "shoulder" | "elbow" | "hip" | "knee" | "ankle" | "torso",
@@ -39,9 +39,17 @@ Return strict JSON:
 - **nearHip / farHip**: leg abduction outward (\`0\` together, \`35\` wide).
 - **nearShoulder / farShoulder**: arm abduction outward (\`0\` down at sides, \`90\` T-pose, \`165\` overhead).
 
+### Equipment Placement Rules:
+- Use \`"barbell-back"\` whenever the barbell rests behind the neck on the upper back/traps (Back Squat, Barbell Lunge, Good Morning). The engine pins the bar directly to the upper back and locks the hands onto it — point the elbows down/slightly back (\`nearShoulder: -22..-10\`).
+- Use \`"barbell-front"\` whenever the barbell is front-racked across the front deltoids (Front Squat, Thruster). The engine pins the bar to the front shoulders — raise elbows high forward (\`nearShoulder: 78..88\`).
+- Use \`"barbell"\` when the barbell is held freely in the hands (Deadlift, RDL, Overhead Press, Barbell Row, Clean).
+
 ### Worked Examples (Follow these exact mechanics!):
-1. **Front Squat** (\`posture:"standing", view:"side", equipment:"barbell", highlightJoint:"knee"\`):
-   - Start: \`{ torso: 4, nearHip: 4, farHip: 0, nearKnee: 6, farKnee: 4, nearShoulder: 78, farShoulder: 74, nearElbow: 138, farElbow: 135 }\` (elbows high forward, bar racked on front delts)
+1. **Back Squat** (\`posture:"standing", view:"side", equipment:"barbell-back", highlightJoint:"knee"\`):
+   - Start: \`{ torso: 6, nearHip: 4, farHip: 0, nearKnee: 6, farKnee: 4, nearShoulder: -18, farShoulder: -22, nearElbow: 135, farElbow: 135 }\` (elbows down/back, bar pinned behind neck on traps)
+   - Bottom: \`{ torso: 28, nearHip: 94, farHip: 90, nearKnee: 122, farKnee: 118, nearShoulder: -26, farShoulder: -30, nearElbow: 135, farElbow: 135 }\`
+2. **Front Squat** (\`posture:"standing", view:"side", equipment:"barbell-front", highlightJoint:"knee"\`):
+   - Start: \`{ torso: 4, nearHip: 4, farHip: 0, nearKnee: 6, farKnee: 4, nearShoulder: 78, farShoulder: 74, nearElbow: 138, farElbow: 135 }\` (elbows high forward, bar pinned on front delts)
    - Bottom: \`{ torso: 16, nearHip: 86, farHip: 82, nearKnee: 122, farKnee: 118, nearShoulder: 86, farShoulder: 82, nearElbow: 138, farElbow: 135 }\`
 2. **Bench Press** (\`posture:"supine", view:"side", equipment:"bench-barbell", highlightJoint:"shoulder"\`):
    - Top (locked out): \`{ torso: -90, nearHip: 78, farHip: 75, nearKnee: 85, farKnee: 82, nearShoulder: 180, farShoulder: 176, nearElbow: 6, farElbow: 6 }\`

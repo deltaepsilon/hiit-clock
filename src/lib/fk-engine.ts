@@ -3,6 +3,8 @@ export type FkView = 'side' | 'front';
 export type FkEquipment =
   | 'none'
   | 'barbell'
+  | 'barbell-back'
+  | 'barbell-front'
   | 'dumbbells'
   | 'kettlebell'
   | 'pullup-bar'
@@ -119,6 +121,8 @@ const VALID_VIEWS = new Set<FkView>(['side', 'front']);
 const VALID_EQUIPMENT = new Set<FkEquipment>([
   'none',
   'barbell',
+  'barbell-back',
+  'barbell-front',
   'dumbbells',
   'kettlebell',
   'pullup-bar',

@@ -51,6 +51,28 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
   const showBar = spec.equipment === 'pullup-bar' || spec.posture === 'hanging';
   const showBox = spec.equipment === 'box';
 
+  const isBackBarbell = spec.equipment === 'barbell-back';
+  const isFrontBarbell = spec.equipment === 'barbell-front';
+  const isHandBarbell = spec.equipment === 'barbell' || spec.equipment === 'bench-barbell';
+
+  // Compute torso-pinned barbell coordinate for back-rack / front-rack exercises
+  const torsoDx = p.shoulder.x - p.hip.x;
+  const torsoDy = p.shoulder.y - p.hip.y;
+  const torsoLen = Math.hypot(torsoDx, torsoDy) || 1;
+  // Unit vector pointing forward (+x side of torso) and backward (-x side of torso)
+  const fwdX = -torsoDy / torsoLen;
+  const fwdY = torsoDx / torsoLen;
+
+  const barbellPos = isBackBarbell
+    ? { x: p.shoulder.x - fwdX * 10, y: p.shoulder.y - fwdY * 10 - 2 }
+    : isFrontBarbell
+      ? { x: p.shoulder.x + fwdX * 10, y: p.shoulder.y + fwdY * 10 - 3 }
+      : p.nearHand;
+
+  // For back-rack / front-rack barbells, lock hands onto the racked bar so arms never float away
+  const displayNearHand = isBackBarbell || isFrontBarbell ? barbellPos : p.nearHand;
+  const displayFarHand = isBackBarbell || isFrontBarbell ? barbellPos : p.farHand;
+
   return (
     <div
       className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f8fafc] p-1"
@@ -124,7 +146,7 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
             x2={p.farElbow.x}
             y2={p.farElbow.y}
           />
-          <line x1={p.farElbow.x} y1={p.farElbow.y} x2={p.farHand.x} y2={p.farHand.y} />
+          <line x1={p.farElbow.x} y1={p.farElbow.y} x2={displayFarHand.x} y2={displayFarHand.y} />
         </g>
 
         {/* Torso, Shoulders/Hips (Front), Neck, Head */}
@@ -161,24 +183,24 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
             x2={p.nearElbow.x}
             y2={p.nearElbow.y}
           />
-          <line x1={p.nearElbow.x} y1={p.nearElbow.y} x2={p.nearHand.x} y2={p.nearHand.y} />
+          <line x1={p.nearElbow.x} y1={p.nearElbow.y} x2={displayNearHand.x} y2={displayNearHand.y} />
         </g>
 
-        {/* Pinned Equipment: Barbell */}
-        {(spec.equipment === 'barbell' || spec.equipment === 'bench-barbell') &&
+        {/* Pinned Equipment: Barbell (hand-held, back-racked on traps, or front-racked on delts) */}
+        {(isHandBarbell || isBackBarbell || isFrontBarbell) &&
           (isFront ? (
             <g>
               <line
                 x1={p.farHand.x - 24}
-                y1={p.farHand.y}
+                y1={isBackBarbell || isFrontBarbell ? p.shoulder.y - 4 : p.farHand.y}
                 x2={p.nearHand.x + 24}
-                y2={p.nearHand.y}
+                y2={isBackBarbell || isFrontBarbell ? p.shoulder.y - 4 : p.nearHand.y}
                 stroke="#334155"
                 strokeWidth="5"
               />
               <rect
                 x={p.farHand.x - 32}
-                y={p.farHand.y - 14}
+                y={(isBackBarbell || isFrontBarbell ? p.shoulder.y - 4 : p.farHand.y) - 14}
                 width="10"
                 height="28"
                 rx="2"
@@ -186,7 +208,7 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
               />
               <rect
                 x={p.nearHand.x + 22}
-                y={p.nearHand.y - 14}
+                y={(isBackBarbell || isFrontBarbell ? p.shoulder.y - 4 : p.nearHand.y) - 14}
                 width="10"
                 height="28"
                 rx="2"
@@ -196,15 +218,15 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
           ) : (
             <g>
               <circle
-                cx={p.nearHand.x}
-                cy={p.nearHand.y}
+                cx={barbellPos.x}
+                cy={barbellPos.y}
                 r="17"
                 fill="#e2e8f0"
                 fillOpacity="0.85"
                 stroke="#334155"
                 strokeWidth="4"
               />
-              <circle cx={p.nearHand.x} cy={p.nearHand.y} r="4.5" fill="#0f172a" />
+              <circle cx={barbellPos.x} cy={barbellPos.y} r="4.5" fill="#0f172a" />
             </g>
           ))}
 
