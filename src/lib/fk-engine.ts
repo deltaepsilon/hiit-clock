@@ -44,6 +44,8 @@ export interface FkKeyframe {
    */
   nearShoulderFlare?: number;
   farShoulderFlare?: number;
+  /** Optional vertical jump lift above ground (0..60px) for Box Jump / Jump Squat / Jump Lunge. */
+  jumpY?: number;
 }
 
 export interface FkAnimationSpec {
@@ -166,15 +168,16 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
 
   const keyframes: FkKeyframe[] = obj.keyframes.slice(0, 5).map(kf => {
     const k = (kf && typeof kf === 'object' ? kf : {}) as Record<string, unknown>;
-    const nearHip = clamp(num(k.nearHip, 0), -135, 165);
+    const nearHip = clamp(num(k.nearHip, 0), -135, 185);
     const nearKnee = clamp(num(k.nearKnee, 0), 0, 150);
     const nearShoulder = clamp(num(k.nearShoulder, 0), -180, 220);
     const nearElbow = clamp(num(k.nearElbow, 0), 0, 170);
     const nearShoulderFlare = clamp(num(k.nearShoulderFlare, 0), 0, 80);
+    const jumpY = clamp(num(k.jumpY, 0), 0, 60);
     return {
       torso: clamp(num(k.torso, 0), -110, 165),
       nearHip,
-      farHip: clamp(num(k.farHip, nearHip), -135, 165),
+      farHip: clamp(num(k.farHip, nearHip), -135, 185),
       nearKnee,
       farKnee: clamp(num(k.farKnee, nearKnee), 0, 150),
       nearShoulder,
@@ -187,6 +190,7 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
             farShoulderFlare: clamp(num(k.farShoulderFlare, nearShoulderFlare), 0, 80),
           }
         : {}),
+      ...(jumpY > 0 ? { jumpY } : {}),
     };
   });
 
@@ -244,6 +248,7 @@ export function sampleFkKeyframe(spec: FkAnimationSpec, u: number): FkKeyframe {
     farElbow: lerp(a.farElbow, b.farElbow, localT),
     nearShoulderFlare: lerp(a.nearShoulderFlare ?? 0, b.nearShoulderFlare ?? 0, localT),
     farShoulderFlare: lerp(a.farShoulderFlare ?? 0, b.farShoulderFlare ?? 0, localT),
+    jumpY: lerp(a.jumpY ?? 0, b.jumpY ?? 0, localT),
   };
 }
 
@@ -503,9 +508,11 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
       spec.equipment === 'bench-dumbbells' ||
       spec.equipment === 'bench-bodyweight';
     const supportY = usesBench ? S.BENCH_Y - 5 : S.GROUND_Y - 5;
-    const backY = Math.max(shoulder.y, hip.y);
+    const anchorY = usesBench
+      ? Math.max(shoulder.y, hip.y)
+      : Math.max(shoulder.y, hip.y, nearAnkle.y, farAnkle.y);
     const midTorsoX = (shoulder.x + hip.x) / 2;
-    return translatePose(raw, 138 - midTorsoX, supportY - backY);
+    return translatePose(raw, 138 - midTorsoX, supportY - anchorY);
   }
 
   if (spec.posture === 'seated') {
@@ -513,17 +520,27 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
   }
 
   if (spec.posture === 'prone') {
-    const lowestY = Math.max(nearHand.y, farHand.y, nearAnkle.y, farAnkle.y, nearToe.y, farToe.y);
+    const lowestY = Math.max(
+      nearHand.y,
+      farHand.y,
+      nearKnee.y,
+      farKnee.y,
+      nearAnkle.y,
+      farAnkle.y,
+      nearToe.y,
+      farToe.y
+    );
     const minX = Math.min(head.x, nearHand.x, nearAnkle.x, farAnkle.x);
     const maxX = Math.max(head.x, nearHand.x, nearAnkle.x, farAnkle.x);
     const midX = (minX + maxX) / 2;
     return translatePose(raw, 150 - midX, S.GROUND_Y - lowestY);
   }
 
-  // Default: 'standing' — lock lowest foot flush on GROUND_Y and keep nearAnkle horizontally stable
+  // Default: 'standing' — lock lowest foot flush on GROUND_Y (minus optional jumpY lift)
   const lowestFootY = Math.max(nearAnkle.y, farAnkle.y);
   const anchorX = (nearAnkle.x + farAnkle.x) / 2;
-  return translatePose(raw, 148 - anchorX, S.GROUND_Y - lowestFootY);
+  const liftY = clamp(kf.jumpY ?? 0, 0, 60);
+  return translatePose(raw, 148 - anchorX, S.GROUND_Y - lowestFootY - liftY);
 }
 
 function pickHighlight(

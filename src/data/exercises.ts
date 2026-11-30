@@ -49,6 +49,8 @@ export interface ExerciseGuide {
   steps: string[];
   commonMistakes: string[];
   animStyle: 'squat' | 'push' | 'hinge' | 'plank' | 'cardio' | 'pull' | 'lunge' | 'curl';
+  /** Optional 2-frame photo/illustration flipbook URLs (e.g. from free-exercise-db). */
+  imageFrames?: string[];
   /** Deterministic Forward-Kinematics (FK) joint-angle animation spec. */
   fkAnimation?: FkAnimationSpec;
   /** Standalone SMIL-animated <svg viewBox="0 0 300 300"> markup for legacy entries. */

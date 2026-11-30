@@ -8,6 +8,7 @@ import {
   Clock,
   Edit3,
   Film,
+  Image as ImageIcon,
   Loader2,
   Plus,
   RefreshCw,
@@ -19,9 +20,10 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
+import type { FreeDbMatch } from '@/app/api/exercises/free-db/route';
 import { AdminBulkAnimations } from '@/components/admin-bulk-animations';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
-import { ExerciseLoopSvg } from '@/components/exercise-guide-card';
+import { ExerciseLoopSvg, ImageFlipbook } from '@/components/exercise-guide-card';
 import { GenerationDebugModal } from '@/components/generation-debug-modal';
 import { useAuth } from '@/core/auth-provider';
 import type { ExerciseGuide, ExerciseTriageStatus } from '@/data/exercises';
@@ -82,10 +84,14 @@ export default function AdminExercisesPage() {
   const [editCue, setEditCue] = useState('');
   const [editStepsText, setEditStepsText] = useState('');
   const [editStatus, setEditStatus] = useState<ExerciseTriageStatus>('approved');
+  const [editImageFrames, setEditImageFrames] = useState<string[] | undefined>(undefined);
   const [editFkAnimation, setEditFkAnimation] = useState<FkAnimationSpec | undefined>(undefined);
   const [editSvgMarkup, setEditSvgMarkup] = useState<string | undefined>(undefined);
   const [editSvgFrames, setEditSvgFrames] = useState<string[] | undefined>(undefined);
   const [promptHint, setPromptHint] = useState('');
+  const [freeDbQuery, setFreeDbQuery] = useState('');
+  const [freeDbResults, setFreeDbResults] = useState<FreeDbMatch[]>([]);
+  const [freeDbLoading, setFreeDbLoading] = useState(false);
   const [animOptions, setAnimOptions] = useState<AnimationOption[]>([]);
   const [debugBatches, setDebugBatches] = useState<GenerationDebugBatch[]>([]);
   const [animLoading, setAnimLoading] = useState(false);
@@ -138,19 +144,41 @@ export default function AdminExercisesPage() {
     return () => window.clearTimeout(id);
   }, [fetchList]);
 
+  const searchFreeDb = useCallback(async (q: string) => {
+    const clean = q.trim();
+    if (!clean) {
+      setFreeDbResults([]);
+      return;
+    }
+    setFreeDbLoading(true);
+    try {
+      const res = await fetch(`/api/exercises/free-db?q=${encodeURIComponent(clean)}&limit=6`);
+      if (!res.ok) return;
+      const json = (await res.json()) as { results?: FreeDbMatch[] };
+      setFreeDbResults(json.results ?? []);
+    } catch {
+      // Ignore network errors
+    } finally {
+      setFreeDbLoading(false);
+    }
+  }, []);
+
   function openEditor(row: AdminExerciseRow, initialDebug?: GenerationDebugBatch) {
     setEditing(row);
     setEditName(row.displayName);
     setEditCue(row.shortCue);
     setEditStepsText((row.steps ?? []).join('\n'));
     setEditStatus(row.triageStatus);
+    setEditImageFrames(row.imageFrames);
     setEditFkAnimation(row.fkAnimation);
     setEditSvgMarkup(row.svgMarkup);
     setEditSvgFrames(row.svgFrames);
     setPromptHint('');
+    setFreeDbQuery(row.displayName);
     setAnimOptions([]);
     setDebugBatches(initialDebug ? [initialDebug] : []);
     setError(null);
+    void searchFreeDb(row.displayName);
   }
 
   async function handleGenerateNewExercises() {
@@ -388,6 +416,7 @@ export default function AdminExercisesPage() {
         displayName: editName.trim() || editing.displayName,
         shortCue: editCue.trim(),
         steps,
+        imageFrames: editImageFrames,
         fkAnimation: editFkAnimation,
         svgMarkup: editSvgMarkup,
         svgFrames: editSvgFrames,
@@ -629,6 +658,7 @@ export default function AdminExercisesPage() {
                     <td className="p-3">
                       <ExerciseLoopSvg
                         style={row.animStyle}
+                        imageFrames={row.imageFrames}
                         fkAnimation={row.fkAnimation}
                         svgMarkup={row.svgMarkup}
                         svgFrames={row.svgFrames}
@@ -648,7 +678,7 @@ export default function AdminExercisesPage() {
                         >
                           {row.source}
                         </span>
-                        {row.svgFrames && row.svgFrames.length >= 2 && (
+                        {row.imageFrames && row.imageFrames.length > 0 ? (
                           <span
                             className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
                             style={{
@@ -656,9 +686,19 @@ export default function AdminExercisesPage() {
                               border: '1px solid var(--skin-border)',
                             }}
                           >
-                            {row.svgFrames.length}f custom SVG
+                            Photo Flipbook
                           </span>
-                        )}
+                        ) : row.fkAnimation ? (
+                          <span
+                            className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
+                            style={{
+                              backgroundColor: 'var(--skin-bg)',
+                              border: '1px solid var(--skin-border)',
+                            }}
+                          >
+                            FK
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="p-3">
@@ -830,6 +870,7 @@ export default function AdminExercisesPage() {
               <div className="flex flex-col items-center gap-2">
                 <ExerciseLoopSvg
                   style={editing.animStyle}
+                  imageFrames={editImageFrames}
                   fkAnimation={editFkAnimation}
                   svgMarkup={editSvgMarkup}
                   svgFrames={editSvgFrames}
@@ -995,6 +1036,7 @@ export default function AdminExercisesPage() {
               selectedFrames={editSvgFrames}
               loading={animLoading}
               onSelect={opt => {
+                setEditImageFrames(undefined);
                 setEditFkAnimation(opt.fkAnimation);
                 setEditSvgMarkup(opt.svgMarkup);
                 setEditSvgFrames(opt.svgFrames);
@@ -1003,6 +1045,106 @@ export default function AdminExercisesPage() {
               onGenerateMore={() => void handleGenerateAnimations()}
               debugBatches={debugBatches}
             />
+
+            {/* Hybrid Photo Flipbook Picker (free-exercise-db · 876 public-domain exercises) */}
+            <div
+              className="space-y-2.5 p-3"
+              style={{
+                backgroundColor: 'var(--skin-bg)',
+                border: '1.5px solid var(--skin-border)',
+                borderRadius: 'var(--skin-radius)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase">
+                  <ImageIcon className="h-3.5 w-3.5" style={{ color: 'var(--skin-accent)' }} />
+                  <span>Photo Flipbook Library (free-exercise-db)</span>
+                </div>
+                <form
+                  onSubmit={e => {
+                    e.preventDefault();
+                    void searchFreeDb(freeDbQuery);
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={freeDbQuery}
+                    onChange={e => setFreeDbQuery(e.target.value)}
+                    placeholder="Search 876 exercises…"
+                    className="w-44 px-2 py-1 text-[11px] outline-none"
+                    style={{
+                      backgroundColor: 'var(--skin-surface)',
+                      border: '1px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={freeDbLoading}
+                    className="cursor-pointer px-2.5 py-1 text-[10px] font-bold uppercase disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--skin-surface)',
+                      border: '1px solid var(--skin-border)',
+                      borderRadius: 'var(--skin-radius)',
+                    }}
+                  >
+                    {freeDbLoading ? '…' : 'Search'}
+                  </button>
+                </form>
+              </div>
+
+              {freeDbLoading && freeDbResults.length === 0 ? (
+                <p className="py-3 text-center text-[11px] opacity-70">Searching photo library…</p>
+              ) : freeDbResults.length === 0 ? (
+                <p className="py-2 text-center text-[11px] opacity-65">
+                  No photo matches for &ldquo;{freeDbQuery}&rdquo;. Try a shorter search term (e.g.
+                  &ldquo;Deadlift&rdquo;, &ldquo;Row&rdquo;, &ldquo;Box Jump&rdquo;).
+                </p>
+              ) : (
+                <div className="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto pr-1">
+                  {freeDbResults.map(item => {
+                    const isSelected =
+                      Boolean(editImageFrames?.length) &&
+                      editImageFrames?.[0] === item.imageFrames[0];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setEditImageFrames(item.imageFrames);
+                          setEditFkAnimation(undefined);
+                        }}
+                        className="relative flex cursor-pointer flex-col items-center gap-1.5 p-2 text-center transition"
+                        style={{
+                          backgroundColor: 'var(--skin-surface)',
+                          border: isSelected
+                            ? '2px solid var(--skin-accent)'
+                            : '1.5px solid var(--skin-border)',
+                          borderRadius: 'var(--skin-radius)',
+                        }}
+                      >
+                        {isSelected && (
+                          <span
+                            className="absolute right-1 top-1 z-10 grid h-4 w-4 place-items-center rounded-full"
+                            style={{
+                              backgroundColor: 'var(--skin-accent)',
+                              color: 'var(--skin-accent-ink)',
+                            }}
+                          >
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                        <ImageFlipbook frames={item.imageFrames} size={84} alt={item.name} />
+                        <span className="line-clamp-2 text-[10px] font-bold leading-tight">
+                          {item.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button

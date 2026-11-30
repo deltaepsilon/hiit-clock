@@ -61,6 +61,16 @@ Return strict JSON:
    - Note: Pushing hips BACK behind the heels for balance requires POSITIVE \`nearHip\` (\`+12..+18\`), deep \`torso\` (\`122..135\`), and arms reaching slightly back toward the toes (\`nearShoulder: -24\`)!
    - Start: \`{ torso: 4, nearHip: 2, farHip: -2, nearKnee: 4, farKnee: 4, nearShoulder: 6, farShoulder: 2, nearElbow: 6, farElbow: 6 }\`
    - Peak fold (hands touching toes): \`{ torso: 124, nearHip: 14, farHip: 12, nearKnee: 4, farKnee: 4, nearShoulder: -24, farShoulder: -26, nearElbow: 10, farElbow: 10 }\`
-4. **Pull-Up** (\`posture:"hanging", view:"side", equipment:"pullup-bar", highlightJoint:"shoulder"\`):
+5. **Pull-Up** (\`posture:"hanging", view:"side", equipment:"pullup-bar", highlightJoint:"shoulder"\`):
    - Dead hang: \`{ torso: 4, nearHip: -6, farHip: -10, nearKnee: 24, farKnee: 28, nearShoulder: 175, farShoulder: 172, nearElbow: 8, farElbow: 8 }\`
-   - Top: \`{ torso: 10, nearHip: -4, farHip: -8, nearKnee: 32, farKnee: 36, nearShoulder: 36, farShoulder: 32, nearElbow: 132, farElbow: 130 }\``;
+   - Top: \`{ torso: 10, nearHip: -4, farHip: -8, nearKnee: 32, farKnee: 36, nearShoulder: 36, farShoulder: 32, nearElbow: 132, farElbow: 130 }\`
+6. **Supine Leg Raise** (\`posture:"supine", view:"side", equipment:"none", highlightJoint:"hip"\`):
+   - CRITICAL: Lying flat on the floor with straight legs is \`nearHip: 94\` (horizontal right), NEVER \`0\` (which points into the floor!). Lifting legs straight up is \`nearHip: 174\`.
+   - Start (legs low): \`{ torso: -90, nearHip: 96, farHip: 94, nearKnee: 4, farKnee: 4, nearShoulder: 92, farShoulder: 90, nearElbow: 4, farElbow: 4 }\`
+   - Top (legs vertical): \`{ torso: -90, nearHip: 174, farHip: 170, nearKnee: 4, farKnee: 4, nearShoulder: 92, farShoulder: 90, nearElbow: 4, farElbow: 4 }\`
+7. **Romanian Deadlift / Bent-Over Row** (\`posture:"standing", view:"side", equipment:"barbell", highlightJoint:"hip"\`):
+   - CRITICAL: \`nearHip\` is the WORLD angle of the thigh from straight down — on an RDL or Bent-Over Row, legs stay nearly vertical (\`nearHip: 12..18\`, \`nearKnee: 14..22\`), ONLY \`torso\` tilts forward (\`65..82\`)!
+   - Bottom hinge: \`{ torso: 74, nearHip: 16, farHip: 14, nearKnee: 18, farKnee: 16, nearShoulder: 4, farShoulder: 2, nearElbow: 4, farElbow: 4 }\`
+8. **Quadruped (Hands & Knees — Donkey Kick / Cat-Cow)** (\`posture:"prone", view:"side", equipment:"none", highlightJoint:"hip"\`):
+   - CRITICAL: On hands and knees, \`torso: 90\` (horizontal), thighs point straight DOWN (\`nearHip: 0\`), shins point back along the floor (\`nearKnee: 90\`), arms point straight DOWN (\`nearShoulder: 0\`, \`nearElbow: 4\`).
+   - Donkey Kick Peak: \`{ torso: 90, nearHip: -62, farHip: 0, nearKnee: 90, farKnee: 90, nearShoulder: 0, farShoulder: 0, nearElbow: 4, farElbow: 4 }\``;

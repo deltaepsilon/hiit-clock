@@ -109,6 +109,7 @@ function parseFirestoreDoc(
   const displayName = (fields.displayName?.stringValue || '').trim();
   if (!slug || !displayName) return null;
 
+  const imageFrames = readStrArray(fields.imageFrames).filter(u => /^https?:\/\//i.test(u));
   let fkAnimation = undefined;
   if (fields.fkAnimationJson?.stringValue) {
     try {
@@ -156,6 +157,7 @@ function parseFirestoreDoc(
     steps: readStrArray(fields.steps),
     commonMistakes: readStrArray(fields.commonMistakes),
     animStyle,
+    ...(imageFrames.length >= 1 ? { imageFrames } : {}),
     ...(fkAnimation ? { fkAnimation } : {}),
     ...(svgMarkup ? { svgMarkup } : {}),
     ...(svgFrames.length >= 2 ? { svgFrames } : {}),
@@ -354,6 +356,10 @@ export async function saveExerciseToLibrary(
   const slug = slugifyExerciseName(raw.slug || raw.displayName);
   if (!slug) throw new Error('Exercise slug or displayName is required.');
 
+  const cleanImageFrames = (raw.imageFrames ?? [])
+    .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
+    .map(u => u.trim())
+    .slice(0, 4);
   const cleanFk = sanitizeFkSpec(raw.fkAnimation);
   const cleanSvgMarkup = sanitizeAnimatedSvg(raw.svgMarkup);
   const cleanFrames = (raw.svgFrames ?? [])
@@ -380,6 +386,7 @@ export async function saveExerciseToLibrary(
     steps: (raw.steps ?? []).map(s => s.trim()).filter(Boolean).slice(0, 6),
     commonMistakes: (raw.commonMistakes ?? []).map(s => s.trim()).filter(Boolean).slice(0, 5),
     animStyle: raw.animStyle || 'squat',
+    ...(cleanImageFrames.length >= 1 ? { imageFrames: cleanImageFrames } : {}),
     ...(cleanFk ? { fkAnimation: cleanFk } : {}),
     ...(cleanSvgMarkup ? { svgMarkup: cleanSvgMarkup } : {}),
     ...(cleanFrames.length >= 2 ? { svgFrames: cleanFrames } : {}),
@@ -410,6 +417,9 @@ export async function saveExerciseToLibrary(
       createdAt: { integerValue: String(normalized.createdAt ?? now) },
       updatedAt: { integerValue: String(normalized.updatedAt ?? now) },
     };
+    if (normalized.imageFrames && normalized.imageFrames.length >= 1) {
+      fields.imageFrames = toStrArrayVal(normalized.imageFrames);
+    }
     if (normalized.fkAnimation) {
       fields.fkAnimationJson = { stringValue: JSON.stringify(normalized.fkAnimation) };
     }

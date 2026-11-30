@@ -77,19 +77,81 @@ const BUILTIN_FRAMES: Record<ExerciseGuide['animStyle'], readonly [string, strin
   ],
 };
 
+export function ImageFlipbook({
+  frames,
+  size = 92,
+  alt = 'Exercise demonstration',
+}: {
+  frames: string[];
+  size?: number;
+  alt?: string;
+}) {
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    setIdx(0);
+    if (frames.length <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setIdx(prev => (prev + 1) % frames.length);
+    }, 950);
+    return () => window.clearInterval(id);
+  }, [frames.length, frames[0]]);
+
+  return (
+    <div
+      className="relative shrink-0 overflow-hidden rounded-lg bg-[#0f172a]"
+      style={{
+        width: size,
+        height: size,
+        border: '1.5px solid var(--skin-border)',
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={frames[idx] ?? frames[0]}
+        alt={alt}
+        className="h-full w-full object-cover"
+        loading="lazy"
+      />
+      {frames.length > 1 && (
+        <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5">
+          {frames.map((_, i) => (
+            <span
+              key={i}
+              className="h-1.5 w-1.5 rounded-full"
+              style={{
+                backgroundColor: i === idx ? '#ffffff' : 'rgba(255,255,255,0.35)',
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ExerciseLoopSvg({
   style,
+  imageFrames,
   fkAnimation,
   svgMarkup,
   svgFrames,
   size = 84,
 }: {
   style: ExerciseGuide['animStyle'];
+  imageFrames?: string[];
   fkAnimation?: FkAnimationSpec;
   svgMarkup?: string;
   svgFrames?: string[];
   size?: number;
 }) {
+  const cleanImageFrames = (imageFrames ?? []).filter(u => /^https?:\/\//i.test(u));
   const cleanFk = sanitizeFkSpec(fkAnimation);
   const cleanSmil = sanitizeAnimatedSvg(svgMarkup);
   const customFrames = (svgFrames ?? [])
@@ -102,7 +164,7 @@ export function ExerciseLoopSvg({
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(() => {
-    if (cleanFk || cleanSmil || customFrames.length < 2) return;
+    if (cleanImageFrames.length > 0 || cleanFk || cleanSmil || customFrames.length < 2) return;
     setFrameIndex(0);
     if (frames.length <= 1) return;
     if (
@@ -119,7 +181,12 @@ export function ExerciseLoopSvg({
       setFrameIndex(sequence[step]);
     }, 620);
     return () => window.clearInterval(id);
-  }, [cleanFk, cleanSmil, frames.length, style, customFrames.length]);
+  }, [cleanImageFrames.length, cleanFk, cleanSmil, frames.length, style, customFrames.length]);
+
+  // 0. Photo / illustration flipbook (e.g. free-exercise-db)
+  if (cleanImageFrames.length > 0) {
+    return <ImageFlipbook frames={cleanImageFrames} size={size} />;
+  }
 
   // 1. Primary: deterministic 60fps Forward-Kinematics skeleton
   if (cleanFk) {
@@ -207,6 +274,7 @@ export function ExerciseGuideCard({
       <div className="flex items-start gap-3">
         <ExerciseLoopSvg
           style={exercise.animStyle}
+          imageFrames={exercise.imageFrames}
           fkAnimation={exercise.fkAnimation}
           svgMarkup={exercise.svgMarkup}
           svgFrames={exercise.svgFrames}
