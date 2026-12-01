@@ -308,6 +308,110 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
   const hip: Point2D = { x: 0, y: 0 };
 
   if (spec.view === 'front') {
+    const shiftX = clamp(kf.shiftX ?? 0, -70, 70);
+    const liftY = clamp(kf.jumpY ?? 0, 0, 75);
+
+    // Front-view supine (mat view from feet, e.g. Windshield Wipers):
+    // Torso/shoulders/head/T-arms rest on the floor while straight legs extend UPWARD and sweep left-to-right.
+    if (spec.posture === 'supine') {
+      const tRad = degToRad(kf.torso);
+      const matTorso = 22;
+      const shoulder: Point2D = {
+        x: hip.x + Math.sin(tRad) * matTorso,
+        y: hip.y - Math.cos(tRad) * matTorso,
+      };
+      const neck: Point2D = {
+        x: shoulder.x + Math.sin(tRad) * 7,
+        y: shoulder.y - Math.cos(tRad) * 7,
+      };
+      const head: Point2D = {
+        x: neck.x + Math.sin(tRad) * S.HEAD_R,
+        y: neck.y - Math.cos(tRad) * S.HEAD_R,
+      };
+
+      const nearShoulderOrigin: Point2D = { x: shoulder.x + S.SHOULDER_HALF_W, y: shoulder.y };
+      const farShoulderOrigin: Point2D = { x: shoulder.x - S.SHOULDER_HALF_W, y: shoulder.y };
+      const nearHipOrigin: Point2D = { x: hip.x + 8, y: hip.y };
+      const farHipOrigin: Point2D = { x: hip.x - 8, y: hip.y };
+
+      const rArmRad = degToRad(kf.nearShoulder);
+      const nearElbow: Point2D = {
+        x: nearShoulderOrigin.x + Math.sin(rArmRad) * S.UPPER_ARM,
+        y: nearShoulderOrigin.y + Math.cos(rArmRad) * S.UPPER_ARM,
+      };
+      const rForeRad = rArmRad + degToRad(kf.nearElbow);
+      const nearHand: Point2D = {
+        x: nearElbow.x + Math.sin(rForeRad) * S.FOREARM,
+        y: nearElbow.y + Math.cos(rForeRad) * S.FOREARM,
+      };
+
+      const lArmRad = degToRad(kf.farShoulder);
+      const farElbow: Point2D = {
+        x: farShoulderOrigin.x - Math.sin(lArmRad) * S.UPPER_ARM,
+        y: farShoulderOrigin.y + Math.cos(lArmRad) * S.UPPER_ARM,
+      };
+      const lForeRad = lArmRad + degToRad(kf.farElbow);
+      const farHand: Point2D = {
+        x: farElbow.x - Math.sin(lForeRad) * S.FOREARM,
+        y: farElbow.y + Math.cos(lForeRad) * S.FOREARM,
+      };
+
+      // Straight legs extend UPWARD from hip and sweep side-to-side
+      const rLegRad = degToRad(kf.nearHip);
+      const nearKnee: Point2D = {
+        x: nearHipOrigin.x + Math.sin(rLegRad) * S.THIGH,
+        y: nearHipOrigin.y - Math.cos(rLegRad) * S.THIGH,
+      };
+      const nearAnkle: Point2D = {
+        x: nearKnee.x + Math.sin(rLegRad) * S.SHIN,
+        y: nearKnee.y - Math.cos(rLegRad) * S.SHIN,
+      };
+      const nearToe: Point2D = { x: nearAnkle.x + 8, y: nearAnkle.y - 4 };
+
+      const lLegRad = degToRad(kf.farHip);
+      const farKnee: Point2D = {
+        x: farHipOrigin.x - Math.sin(lLegRad) * S.THIGH,
+        y: farHipOrigin.y - Math.cos(lLegRad) * S.THIGH,
+      };
+      const farAnkle: Point2D = {
+        x: farKnee.x - Math.sin(lLegRad) * S.SHIN,
+        y: farKnee.y - Math.cos(lLegRad) * S.SHIN,
+      };
+      const farToe: Point2D = { x: farAnkle.x - 8, y: farAnkle.y - 4 };
+
+      const highlightPoint = pickHighlight(spec.highlightJoint, {
+        shoulder,
+        elbow: nearElbow,
+        hip,
+        knee: nearKnee,
+        ankle: nearAnkle,
+        torso: { x: (shoulder.x + hip.x) / 2, y: (shoulder.y + hip.y) / 2 },
+      });
+
+      const rawSupine: SolvedFkPose = {
+        head,
+        neck,
+        shoulder,
+        hip,
+        nearShoulderOrigin,
+        farShoulderOrigin,
+        nearHipOrigin,
+        farHipOrigin,
+        nearElbow,
+        nearHand,
+        farElbow,
+        farHand,
+        nearKnee,
+        nearAnkle,
+        nearToe,
+        farKnee,
+        farAnkle,
+        farToe,
+        highlightPoint,
+      };
+      return translatePose(rawSupine, 150 - hip.x + shiftX, S.GROUND_Y - 8 - hip.y);
+    }
+
     const tRad = degToRad(kf.torso);
     const shoulder: Point2D = {
       x: hip.x + Math.sin(tRad) * S.TORSO,
@@ -350,14 +454,17 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
       y: farElbow.y + Math.cos(lForeRad) * S.FOREARM,
     };
 
-    // Legs in front view (knee bend foreshortens thigh while shins stay vertical for squats/lunges)
+    // Legs in front view:
+    // - Straight leg (knee ~0°): true straight diagonal line along hip angle (ideal for Side Lunge)
+    // - Bent leg (knee -> 95°+): thigh foreshortens to horizontal while shin smoothly aligns vertical (ideal for Sumo Squat / Lunges)
     const rLegRad = degToRad(kf.nearHip);
-    const rKneeCos = Math.cos(degToRad(kf.nearKnee * 0.65));
+    const rBend = clamp(kf.nearKnee / 95, 0, 1);
+    const rThighY = Math.cos(degToRad(Math.min(kf.nearKnee, 115)));
     const nearKnee: Point2D = {
       x: nearHipOrigin.x + Math.sin(rLegRad) * S.THIGH,
-      y: nearHipOrigin.y + Math.cos(rLegRad) * S.THIGH * rKneeCos,
+      y: nearHipOrigin.y + Math.cos(rLegRad) * S.THIGH * rThighY,
     };
-    const rShinAngle = kf.nearKnee > 25 ? rLegRad * 0.1 : rLegRad * 0.5;
+    const rShinAngle = rLegRad * (1 - rBend);
     const nearAnkle: Point2D = {
       x: nearKnee.x + Math.sin(rShinAngle) * S.SHIN,
       y: nearKnee.y + Math.cos(rShinAngle) * S.SHIN,
@@ -365,12 +472,13 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
     const nearToe: Point2D = { x: nearAnkle.x + 10, y: nearAnkle.y };
 
     const lLegRad = degToRad(kf.farHip);
-    const lKneeCos = Math.cos(degToRad(kf.farKnee * 0.65));
+    const lBend = clamp(kf.farKnee / 95, 0, 1);
+    const lThighY = Math.cos(degToRad(Math.min(kf.farKnee, 115)));
     const farKnee: Point2D = {
       x: farHipOrigin.x - Math.sin(lLegRad) * S.THIGH,
-      y: farHipOrigin.y + Math.cos(lLegRad) * S.THIGH * lKneeCos,
+      y: farHipOrigin.y + Math.cos(lLegRad) * S.THIGH * lThighY,
     };
-    const lShinAngle = kf.farKnee > 25 ? lLegRad * 0.1 : lLegRad * 0.5;
+    const lShinAngle = lLegRad * (1 - lBend);
     const farAnkle: Point2D = {
       x: farKnee.x - Math.sin(lShinAngle) * S.SHIN,
       y: farKnee.y + Math.cos(lShinAngle) * S.SHIN,
@@ -408,18 +516,10 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
       highlightPoint,
     };
 
-    const shiftX = clamp(kf.shiftX ?? 0, -70, 70);
-    const liftY = clamp(kf.jumpY ?? 0, 0, 75);
-
     if (spec.posture === 'hanging') {
       const avgHandY = (nearHand.y + farHand.y) / 2;
       const avgHandX = (nearHand.x + farHand.x) / 2;
       return translatePose(raw, 150 - avgHandX + shiftX, S.BAR_Y - avgHandY);
-    }
-
-    if (spec.posture === 'supine') {
-      const lowestY = Math.max(hip.y, shoulder.y, nearAnkle.y, farAnkle.y);
-      return translatePose(raw, 150 - hip.x + shiftX, S.GROUND_Y - 10 - lowestY);
     }
 
     const lowestY = Math.max(nearAnkle.y, farAnkle.y);
