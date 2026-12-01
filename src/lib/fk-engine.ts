@@ -1,4 +1,4 @@
-export type FkPosture = 'standing' | 'supine' | 'prone' | 'seated' | 'hanging';
+export type FkPosture = 'standing' | 'supine' | 'prone' | 'seated' | 'hanging' | 'inverted';
 export type FkView = 'side' | 'front';
 export type FkEquipment =
   | 'none'
@@ -44,8 +44,14 @@ export interface FkKeyframe {
    */
   nearShoulderFlare?: number;
   farShoulderFlare?: number;
-  /** Optional vertical jump lift above ground (0..60px) for Box Jump / Jump Squat / Jump Lunge. */
+  /** Optional vertical jump lift above ground (0..75px) for Box Jump / Jump Squat / Jump Lunge. */
   jumpY?: number;
+  /** Optional horizontal translation offset (-70..+70px) for Box Jump / Step-Up / Skater. */
+  shiftX?: number;
+  /** Optional spine curvature (-25..+25px) for Cat-Cow / Superman / Forward Fold. */
+  spineCurve?: number;
+  /** Optional heel lift (0..18px) keeping toes on ground for Calf Raises. */
+  heelLift?: number;
 }
 
 export interface FkAnimationSpec {
@@ -123,7 +129,14 @@ function num(v: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-const VALID_POSTURES = new Set<FkPosture>(['standing', 'supine', 'prone', 'seated', 'hanging']);
+const VALID_POSTURES = new Set<FkPosture>([
+  'standing',
+  'supine',
+  'prone',
+  'seated',
+  'hanging',
+  'inverted',
+]);
 const VALID_VIEWS = new Set<FkView>(['side', 'front']);
 const VALID_EQUIPMENT = new Set<FkEquipment>([
   'none',
@@ -173,9 +186,12 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
     const nearShoulder = clamp(num(k.nearShoulder, 0), -180, 220);
     const nearElbow = clamp(num(k.nearElbow, 0), 0, 170);
     const nearShoulderFlare = clamp(num(k.nearShoulderFlare, 0), 0, 80);
-    const jumpY = clamp(num(k.jumpY, 0), 0, 60);
+    const jumpY = clamp(num(k.jumpY, 0), 0, 75);
+    const shiftX = clamp(num(k.shiftX, 0), -70, 70);
+    const spineCurve = clamp(num(k.spineCurve, 0), -25, 25);
+    const heelLift = clamp(num(k.heelLift, 0), 0, 18);
     return {
-      torso: clamp(num(k.torso, 0), -110, 165),
+      torso: clamp(num(k.torso, 0), -130, 195),
       nearHip,
       farHip: clamp(num(k.farHip, nearHip), -135, 185),
       nearKnee,
@@ -191,6 +207,9 @@ export function sanitizeFkSpec(raw: unknown): FkAnimationSpec | null {
           }
         : {}),
       ...(jumpY > 0 ? { jumpY } : {}),
+      ...(shiftX !== 0 ? { shiftX } : {}),
+      ...(spineCurve !== 0 ? { spineCurve } : {}),
+      ...(heelLift > 0 ? { heelLift } : {}),
     };
   });
 
@@ -249,6 +268,9 @@ export function sampleFkKeyframe(spec: FkAnimationSpec, u: number): FkKeyframe {
     nearShoulderFlare: lerp(a.nearShoulderFlare ?? 0, b.nearShoulderFlare ?? 0, localT),
     farShoulderFlare: lerp(a.farShoulderFlare ?? 0, b.farShoulderFlare ?? 0, localT),
     jumpY: lerp(a.jumpY ?? 0, b.jumpY ?? 0, localT),
+    shiftX: lerp(a.shiftX ?? 0, b.shiftX ?? 0, localT),
+    spineCurve: lerp(a.spineCurve ?? 0, b.spineCurve ?? 0, localT),
+    heelLift: lerp(a.heelLift ?? 0, b.heelLift ?? 0, localT),
   };
 }
 
@@ -328,28 +350,30 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
       y: farElbow.y + Math.cos(lForeRad) * S.FOREARM,
     };
 
-    // Legs in front view (knee bend foreshortens vertical projection naturally)
+    // Legs in front view (knee bend foreshortens thigh while shins stay vertical for squats/lunges)
     const rLegRad = degToRad(kf.nearHip);
-    const rKneeCos = Math.cos(degToRad(kf.nearKnee * 0.5));
+    const rKneeCos = Math.cos(degToRad(kf.nearKnee * 0.65));
     const nearKnee: Point2D = {
       x: nearHipOrigin.x + Math.sin(rLegRad) * S.THIGH,
       y: nearHipOrigin.y + Math.cos(rLegRad) * S.THIGH * rKneeCos,
     };
+    const rShinAngle = kf.nearKnee > 25 ? rLegRad * 0.1 : rLegRad * 0.5;
     const nearAnkle: Point2D = {
-      x: nearKnee.x + Math.sin(rLegRad * 0.5) * S.SHIN,
-      y: nearKnee.y + Math.cos(rLegRad * 0.5) * S.SHIN * rKneeCos,
+      x: nearKnee.x + Math.sin(rShinAngle) * S.SHIN,
+      y: nearKnee.y + Math.cos(rShinAngle) * S.SHIN,
     };
     const nearToe: Point2D = { x: nearAnkle.x + 10, y: nearAnkle.y };
 
     const lLegRad = degToRad(kf.farHip);
-    const lKneeCos = Math.cos(degToRad(kf.farKnee * 0.5));
+    const lKneeCos = Math.cos(degToRad(kf.farKnee * 0.65));
     const farKnee: Point2D = {
       x: farHipOrigin.x - Math.sin(lLegRad) * S.THIGH,
       y: farHipOrigin.y + Math.cos(lLegRad) * S.THIGH * lKneeCos,
     };
+    const lShinAngle = kf.farKnee > 25 ? lLegRad * 0.1 : lLegRad * 0.5;
     const farAnkle: Point2D = {
-      x: farKnee.x - Math.sin(lLegRad * 0.5) * S.SHIN,
-      y: farKnee.y + Math.cos(lLegRad * 0.5) * S.SHIN * lKneeCos,
+      x: farKnee.x - Math.sin(lShinAngle) * S.SHIN,
+      y: farKnee.y + Math.cos(lShinAngle) * S.SHIN,
     };
     const farToe: Point2D = { x: farAnkle.x - 10, y: farAnkle.y };
 
@@ -384,14 +408,22 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
       highlightPoint,
     };
 
+    const shiftX = clamp(kf.shiftX ?? 0, -70, 70);
+    const liftY = clamp(kf.jumpY ?? 0, 0, 75);
+
     if (spec.posture === 'hanging') {
       const avgHandY = (nearHand.y + farHand.y) / 2;
       const avgHandX = (nearHand.x + farHand.x) / 2;
-      return translatePose(raw, 150 - avgHandX, S.BAR_Y - avgHandY);
+      return translatePose(raw, 150 - avgHandX + shiftX, S.BAR_Y - avgHandY);
+    }
+
+    if (spec.posture === 'supine') {
+      const lowestY = Math.max(hip.y, shoulder.y, nearAnkle.y, farAnkle.y);
+      return translatePose(raw, 150 - hip.x + shiftX, S.GROUND_Y - 10 - lowestY);
     }
 
     const lowestY = Math.max(nearAnkle.y, farAnkle.y);
-    return translatePose(raw, 150 - hip.x, S.GROUND_Y - lowestY);
+    return translatePose(raw, 150 - hip.x + shiftX, S.GROUND_Y - lowestY - liftY);
   }
 
   // === SIDE VIEW (facing right +x) ===
@@ -445,10 +477,11 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
     x: nearKnee.x + Math.sin(nShinRad) * S.SHIN,
     y: nearKnee.y + Math.cos(nShinRad) * S.SHIN,
   };
+  const heelLift = clamp(kf.heelLift ?? 0, 0, 18);
   const nearToe: Point2D =
     spec.posture === 'prone'
       ? { x: nearAnkle.x - 4, y: nearAnkle.y + 12 }
-      : { x: nearAnkle.x + S.FOOT, y: nearAnkle.y };
+      : { x: nearAnkle.x + S.FOOT, y: nearAnkle.y + heelLift };
 
   const fHipRad = degToRad(kf.farHip);
   const farKnee: Point2D = {
@@ -463,7 +496,7 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
   const farToe: Point2D =
     spec.posture === 'prone'
       ? { x: farAnkle.x - 4, y: farAnkle.y + 12 }
-      : { x: farAnkle.x + S.FOOT, y: farAnkle.y };
+      : { x: farAnkle.x + S.FOOT, y: farAnkle.y + heelLift };
 
   const highlightPoint = pickHighlight(spec.highlightJoint, {
     shoulder,
@@ -497,9 +530,17 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
   };
 
   // === Posture Anchoring ===
+  const shiftX = clamp(kf.shiftX ?? 0, -70, 70);
+
   if (spec.posture === 'hanging') {
     // Lock hands directly onto the overhead pull-up bar
-    return translatePose(raw, 150 - nearHand.x, S.BAR_Y - nearHand.y);
+    return translatePose(raw, 150 - nearHand.x + shiftX, S.BAR_Y - nearHand.y);
+  }
+
+  if (spec.posture === 'inverted') {
+    // Lock hands directly onto the floor (Handstand / HSPU)
+    const handY = Math.max(nearHand.y, farHand.y);
+    return translatePose(raw, 150 - nearHand.x + shiftX, S.GROUND_Y - handY);
   }
 
   if (spec.posture === 'supine') {
@@ -512,15 +553,17 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
       ? Math.max(shoulder.y, hip.y)
       : Math.max(shoulder.y, hip.y, nearAnkle.y, farAnkle.y);
     const midTorsoX = (shoulder.x + hip.x) / 2;
-    return translatePose(raw, 138 - midTorsoX, supportY - anchorY);
+    return translatePose(raw, 138 - midTorsoX + shiftX, supportY - anchorY);
   }
 
   if (spec.posture === 'seated') {
-    return translatePose(raw, 142 - hip.x, S.BENCH_Y - 4 - hip.y);
+    return translatePose(raw, 142 - hip.x + shiftX, S.BENCH_Y - 4 - hip.y);
   }
 
   if (spec.posture === 'prone') {
     const lowestY = Math.max(
+      hip.y,
+      shoulder.y,
       nearHand.y,
       farHand.y,
       nearKnee.y,
@@ -533,14 +576,14 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
     const minX = Math.min(head.x, nearHand.x, nearAnkle.x, farAnkle.x);
     const maxX = Math.max(head.x, nearHand.x, nearAnkle.x, farAnkle.x);
     const midX = (minX + maxX) / 2;
-    return translatePose(raw, 150 - midX, S.GROUND_Y - lowestY);
+    return translatePose(raw, 150 - midX + shiftX, S.GROUND_Y - lowestY);
   }
 
-  // Default: 'standing' — lock lowest foot flush on GROUND_Y (minus optional jumpY lift)
-  const lowestFootY = Math.max(nearAnkle.y, farAnkle.y);
+  // Default: 'standing' — lock lowest foot/toe flush on GROUND_Y (minus optional jumpY lift)
+  const lowestFootY = Math.max(nearAnkle.y, farAnkle.y, nearToe.y, farToe.y);
   const anchorX = (nearAnkle.x + farAnkle.x) / 2;
-  const liftY = clamp(kf.jumpY ?? 0, 0, 60);
-  return translatePose(raw, 148 - anchorX, S.GROUND_Y - lowestFootY - liftY);
+  const liftY = clamp(kf.jumpY ?? 0, 0, 75);
+  return translatePose(raw, 148 - anchorX + shiftX, S.GROUND_Y - lowestFootY - liftY);
 }
 
 function pickHighlight(

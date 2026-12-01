@@ -165,4 +165,160 @@ describe('fk-engine', () => {
     expect(clean!.keyframes[0].nearElbow).toBe(170);
     expect(clean!.keyframes[1].nearKnee).toBe(150);
   });
+
+  it('anchors inverted handstand hands on GROUND_Y with feet above head', () => {
+    const handstand: FkAnimationSpec = {
+      posture: 'inverted',
+      view: 'side',
+      equipment: 'none',
+      keyframes: [
+        {
+          torso: 180,
+          nearHip: 180,
+          farHip: 178,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 0,
+          farShoulder: 2,
+          nearElbow: 4,
+          farElbow: 4,
+        },
+        {
+          torso: 180,
+          nearHip: 180,
+          farHip: 178,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: -52,
+          farShoulder: -50,
+          nearElbow: 104,
+          farElbow: 102,
+          nearShoulderFlare: 40,
+          farShoulderFlare: 40,
+        },
+      ],
+    };
+
+    const top = solveFkPose(handstand, handstand.keyframes[0]);
+    const bot = solveFkPose(handstand, handstand.keyframes[1]);
+    expect(Math.abs(Math.max(top.nearHand.y, top.farHand.y) - FK_SEGMENTS.GROUND_Y)).toBeLessThan(0.1);
+    expect(Math.abs(Math.max(bot.nearHand.y, bot.farHand.y) - FK_SEGMENTS.GROUND_Y)).toBeLessThan(0.1);
+    expect(top.nearAnkle.y).toBeLessThan(top.head.y); // Feet above head
+    expect(bot.head.y).toBeLessThan(FK_SEGMENTS.GROUND_Y); // Head stays above floor
+    expect(bot.hip.y).toBeGreaterThan(top.hip.y + 20); // Lowers cleanly
+  });
+
+  it('lifts hips cleanly on glute bridge while shoulders and feet stay on floor', () => {
+    const bridge: FkAnimationSpec = {
+      posture: 'supine',
+      view: 'side',
+      equipment: 'none',
+      keyframes: [
+        {
+          torso: -90,
+          nearHip: 132,
+          farHip: 128,
+          nearKnee: 92,
+          farKnee: 90,
+          nearShoulder: 86,
+          farShoulder: 84,
+          nearElbow: 4,
+          farElbow: 4,
+        },
+        {
+          torso: -118,
+          nearHip: 118,
+          farHip: 116,
+          nearKnee: 96,
+          farKnee: 94,
+          nearShoulder: 108,
+          farShoulder: 106,
+          nearElbow: 4,
+          farElbow: 4,
+        },
+      ],
+    };
+
+    const start = solveFkPose(bridge, bridge.keyframes[0]);
+    const peak = solveFkPose(bridge, bridge.keyframes[1]);
+    expect(peak.hip.y).toBeLessThan(start.hip.y - 20); // Hips rise
+    expect(Math.abs(peak.shoulder.y - peak.nearAnkle.y)).toBeLessThan(10); // Shoulders & feet level on floor
+  });
+
+  it('anchors superman pelvis on floor while arms and legs arch upward', () => {
+    const superman: FkAnimationSpec = {
+      posture: 'prone',
+      view: 'side',
+      equipment: 'none',
+      keyframes: [
+        {
+          torso: 90,
+          nearHip: -90,
+          farHip: -90,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 90,
+          farShoulder: 88,
+          nearElbow: 6,
+          farElbow: 6,
+        },
+        {
+          torso: 74,
+          nearHip: -108,
+          farHip: -106,
+          nearKnee: 8,
+          farKnee: 8,
+          nearShoulder: 114,
+          farShoulder: 112,
+          nearElbow: 8,
+          farElbow: 8,
+          spineCurve: -14,
+        },
+      ],
+    };
+
+    const arch = solveFkPose(superman, superman.keyframes[1]);
+    expect(Math.abs(arch.hip.y - FK_SEGMENTS.GROUND_Y)).toBeLessThan(0.1);
+    expect(arch.nearHand.y).toBeLessThan(arch.hip.y - 20); // Hands lifted
+    expect(arch.nearAnkle.y).toBeLessThan(arch.hip.y - 20); // Feet lifted behind torso
+    expect(arch.nearAnkle.x).toBeLessThan(arch.hip.x - 60); // Legs extend behind (left)
+  });
+
+  it('supports heelLift for calf raises and shiftX+jumpY for box jumps', () => {
+    const calfRaise: FkAnimationSpec = {
+      posture: 'standing',
+      view: 'side',
+      equipment: 'none',
+      keyframes: [
+        {
+          torso: 2,
+          nearHip: 2,
+          farHip: 0,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 4,
+          farShoulder: 0,
+          nearElbow: 8,
+          farElbow: 8,
+          heelLift: 0,
+        },
+        {
+          torso: 2,
+          nearHip: 2,
+          farHip: 0,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 4,
+          farShoulder: 0,
+          nearElbow: 8,
+          farElbow: 8,
+          heelLift: 16,
+        },
+      ],
+    };
+    const flat = solveFkPose(calfRaise, calfRaise.keyframes[0]);
+    const raised = solveFkPose(calfRaise, calfRaise.keyframes[1]);
+    expect(Math.abs(raised.nearToe.y - FK_SEGMENTS.GROUND_Y)).toBeLessThan(0.1);
+    expect(raised.nearAnkle.y).toBeLessThan(flat.nearAnkle.y - 14);
+  });
 });

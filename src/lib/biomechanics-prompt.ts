@@ -5,7 +5,7 @@ Return strict JSON:
 {
   "label": string,
   "fkAnimation": {
-    "posture": "standing" | "supine" | "prone" | "seated" | "hanging",
+    "posture": "standing" | "supine" | "prone" | "seated" | "hanging" | "inverted",
     "view": "side" | "front",
     "equipment": "none" | "barbell" | "barbell-back" | "barbell-front" | "dumbbells" | "kettlebell" | "pullup-bar" | "bench-barbell" | "bench-dumbbells" | "bench-bodyweight" | "box",
     "durationSec": number,
@@ -23,7 +23,11 @@ Return strict JSON:
         "nearElbow": number,
         "farElbow": number,
         "nearShoulderFlare"?: number,
-        "farShoulderFlare"?: number
+        "farShoulderFlare"?: number,
+        "jumpY"?: number,
+        "shiftX"?: number,
+        "spineCurve"?: number,
+        "heelLift"?: number
       }
     ]
   }
@@ -36,6 +40,12 @@ Return strict JSON:
 - **nearShoulder / farShoulder** (upper arm from straight down): \`0\` = hanging straight down, \`+90\` = pointing straight forward (+x), \`+180\` = straight overhead, \`-45\` = angled behind torso.
 - **nearElbow / farElbow** (elbow flexion >= 0): \`0\` = straight arm, \`90\` = 90° bend, \`138\` = tight front-rack / bicep curl / chin-up top, \`160\` = deep bench press bottom with vertical forearms.
 - **nearShoulderFlare / farShoulderFlare** (optional, \`0..80\` degrees): lateral elbow flare out to the character's sides in side-view! Foreshortens the upper arm in 2D so the barbell/dumbbells travel **straight vertically** down to the chest on Bench Press, Dumbbell Press, and Push-Ups instead of drifting toward the belly. Use \`50..65\` at the bottom of a Bench Press or wide Push-Up, and \`0\` when elbows stay tucked in the sagittal plane.
+- **jumpY** (optional, \`0..75\` px): vertical lift above ground for Box Jumps (box top = \`50\`), Step-Ups (\`50\`), Jump Lunges (\`36\`), Burpees (\`28\`).
+- **shiftX** (optional, \`-70..+70\` px): horizontal shift for Box Jumps (\`-26\` in front -> \`+52\` on top of box), Step-Ups, Skaters, Side Lunges.
+- **spineCurve** (optional, \`-25..+25\` px): explicit spine arch/dip for Cat-Cow (\`+22\` cat arch / \`-20\` cow dip) or Superman (\`-14\`).
+- **heelLift** (optional, \`0..18\` px): lifts ankles while keeping toes planted on the floor for Calf Raises (\`0 -> 16\`).
+- **posture: "inverted"**: anchors hands directly to the floor for Handstands / Handstand Push-Ups (\`torso: 180\`, \`nearHip: 180\`, \`nearShoulder: 0\` straight down to floor).
+- **Seated Cable Pulldown**: combine \`posture: "seated"\` + \`equipment: "pullup-bar"\` to render an overhead cable pulley locked to the hands.
 
 ### Angle Conventions (FRONT view — use ONLY for lateral raises, jumping jacks, side lunges, middle splits):
 - **torso**: \`0\` upright (or lateral lean \`-25..+25\`).

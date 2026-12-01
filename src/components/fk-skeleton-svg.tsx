@@ -48,7 +48,8 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
     spec.equipment === 'bench-dumbbells' ||
     spec.equipment === 'bench-bodyweight' ||
     spec.posture === 'seated';
-  const showBar = spec.equipment === 'pullup-bar' || spec.posture === 'hanging';
+  const isSeatedPulldown = spec.posture === 'seated' && spec.equipment === 'pullup-bar';
+  const showBar = (spec.equipment === 'pullup-bar' || spec.posture === 'hanging') && !isSeatedPulldown;
   const showBox = spec.equipment === 'box';
 
   const isBackBarbell = spec.equipment === 'barbell-back';
@@ -73,12 +74,15 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
   const displayNearHand = isBackBarbell || isFrontBarbell ? barbellPos : p.nearHand;
   const displayFarHand = isBackBarbell || isFrontBarbell ? barbellPos : p.farHand;
 
-  // Natural spinal rounding for deep forward folds / hamstring stretches (torso > 95° in side view)
-  const foldFlex = !isFront && spec.posture === 'standing' && kf.torso > 95
-    ? Math.min(1, (kf.torso - 95) / 40)
-    : 0;
-  const spineMidX = (p.hip.x + p.shoulder.x) / 2 - fwdX * (foldFlex * 14);
-  const spineMidY = (p.hip.y + p.shoulder.y) / 2 - fwdY * (foldFlex * 14);
+  // Explicit spineCurve (e.g. Cat-Cow / Superman) or natural rounding on deep standing forward folds
+  const explicitCurve = kf.spineCurve ?? 0;
+  const foldFlex =
+    !isFront && spec.posture === 'standing' && kf.torso > 95
+      ? Math.min(1, (kf.torso - 95) / 40) * 14
+      : 0;
+  const totalCurve = explicitCurve !== 0 ? explicitCurve : foldFlex;
+  const spineMidX = (p.hip.x + p.shoulder.x) / 2 - fwdX * totalCurve;
+  const spineMidY = (p.hip.y + p.shoulder.y) / 2 - fwdY * totalCurve;
 
   return (
     <div
@@ -107,6 +111,15 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
             <line x1="56" y1={S.BAR_Y} x2="244" y2={S.BAR_Y} strokeWidth="6" />
             <line x1="68" y1={S.BAR_Y} x2="68" y2={S.GROUND_Y} strokeWidth="3" opacity="0.3" />
             <line x1="232" y1={S.BAR_Y} x2="232" y2={S.GROUND_Y} strokeWidth="3" opacity="0.3" />
+          </g>
+        )}
+
+        {/* Static Apparatus: Seated Cable Pulldown Rig */}
+        {isSeatedPulldown && (
+          <g stroke="#475569">
+            <line x1={p.nearHand.x} y1="22" x2={p.nearHand.x} y2={p.nearHand.y} strokeWidth="2.5" strokeDasharray="4 3" />
+            <circle cx={p.nearHand.x} cy="22" r="5" fill="#64748b" stroke="none" />
+            <line x1={p.nearHand.x - 16} y1={p.nearHand.y} x2={p.nearHand.x + 16} y2={p.nearHand.y} stroke="#0f172a" strokeWidth="6" />
           </g>
         )}
 
@@ -174,7 +187,7 @@ export function FkSkeletonSvg({ spec, size = 92 }: FkSkeletonSvgProps) {
               />
             </>
           )}
-          {foldFlex > 0.05 ? (
+          {Math.abs(totalCurve) > 0.5 ? (
             <path
               d={`M ${p.hip.x} ${p.hip.y} Q ${spineMidX} ${spineMidY} ${p.shoulder.x} ${p.shoulder.y}`}
             />
