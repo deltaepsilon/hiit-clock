@@ -444,4 +444,41 @@ describe('fk-engine', () => {
     const lunge = solveFkPose(sideLunge, sideLunge.keyframes[0]);
     expect(Math.abs(lunge.nearAnkle.y - lunge.farAnkle.y)).toBeLessThan(4); // Both feet grounded
   });
+
+  it('points supine toes anatomically toward the shins/face on leg raises', () => {
+    const legRaise: FkAnimationSpec = {
+      posture: 'supine',
+      view: 'side',
+      equipment: 'none',
+      keyframes: [
+        {
+          torso: -84,
+          nearHip: 102,
+          farHip: 98,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 102,
+          farShoulder: 98,
+          nearElbow: 8,
+          farElbow: 8,
+        },
+        {
+          torso: -84,
+          nearHip: 176,
+          farHip: 172,
+          nearKnee: 4,
+          farKnee: 4,
+          nearShoulder: 102,
+          farShoulder: 98,
+          nearElbow: 8,
+          farElbow: 8,
+        },
+      ],
+    };
+
+    const low = solveFkPose(legRaise, legRaise.keyframes[0]);
+    const high = solveFkPose(legRaise, legRaise.keyframes[1]);
+    expect(low.nearToe.y).toBeLessThan(low.nearAnkle.y - 10); // Toes point upward when legs are low
+    expect(high.nearToe.x).toBeLessThan(high.nearAnkle.x - 10); // Toes point left toward face when vertical
+  });
 });

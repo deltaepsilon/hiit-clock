@@ -315,7 +315,7 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
     // Torso/shoulders/head/T-arms rest on the floor while straight legs extend UPWARD and sweep left-to-right.
     if (spec.posture === 'supine') {
       const tRad = degToRad(kf.torso);
-      const matTorso = 22;
+      const matTorso = 28;
       const shoulder: Point2D = {
         x: hip.x + Math.sin(tRad) * matTorso,
         y: hip.y - Math.cos(tRad) * matTorso,
@@ -581,7 +581,12 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
   const nearToe: Point2D =
     spec.posture === 'prone'
       ? { x: nearAnkle.x - 4, y: nearAnkle.y + 12 }
-      : { x: nearAnkle.x + S.FOOT, y: nearAnkle.y + heelLift };
+      : spec.posture === 'supine'
+        ? {
+            x: nearAnkle.x + Math.cos(nShinRad) * 14,
+            y: nearAnkle.y - Math.sin(nShinRad) * 14,
+          }
+        : { x: nearAnkle.x + S.FOOT, y: nearAnkle.y + heelLift };
 
   const fHipRad = degToRad(kf.farHip);
   const farKnee: Point2D = {
@@ -596,7 +601,12 @@ export function solveFkPose(spec: FkAnimationSpec, kf: FkKeyframe): SolvedFkPose
   const farToe: Point2D =
     spec.posture === 'prone'
       ? { x: farAnkle.x - 4, y: farAnkle.y + 12 }
-      : { x: farAnkle.x + S.FOOT, y: farAnkle.y + heelLift };
+      : spec.posture === 'supine'
+        ? {
+            x: farAnkle.x + Math.cos(fShinRad) * 14,
+            y: farAnkle.y - Math.sin(fShinRad) * 14,
+          }
+        : { x: farAnkle.x + S.FOOT, y: farAnkle.y + heelLift };
 
   const highlightPoint = pickHighlight(spec.highlightJoint, {
     shoulder,
