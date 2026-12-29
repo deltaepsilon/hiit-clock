@@ -184,7 +184,7 @@ export function PlayerHowToPanel({
             </div>
           )}
 
-          <ExerciseGuideCard exercise={guide} />
+          <ExerciseGuideCard exercise={guide} showModel />
 
           {/* Optional extra description to steer AI notes/animation */}
           <input

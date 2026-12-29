@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ExerciseModelView } from '@/components/exercise-model-view';
 import { FkSkeletonSvg } from '@/components/fk-skeleton-svg';
+import { getExerciseModel } from '@/data/exercise-models';
 import type { ExerciseGuide } from '@/data/exercises';
 import { BUILTIN_FK_BY_STYLE, sanitizeFkSpec, type FkAnimationSpec } from '@/lib/fk-engine';
 import { sanitizeAnimatedSvg, sanitizeSvgFrame } from '@/lib/svg-sanitize';
@@ -257,10 +259,25 @@ export function ExerciseLoopSvg({
 export function ExerciseGuideCard({
   exercise,
   compact = false,
+  showModel = false,
 }: {
   exercise: ExerciseGuide;
   compact?: boolean;
+  /** Use the 3D model when there is one. Each needs a WebGL context, so keep it out of lists. */
+  showModel?: boolean;
 }) {
+  const model = showModel ? getExerciseModel(exercise.slug) : null;
+  const loop = (
+    <ExerciseLoopSvg
+      style={exercise.animStyle}
+      imageFrames={exercise.imageFrames}
+      fkAnimation={exercise.fkAnimation}
+      svgMarkup={exercise.svgMarkup}
+      svgFrames={exercise.svgFrames}
+      size={92}
+    />
+  );
+
   return (
     <div
       className="flex flex-col gap-3 p-3.5 text-left"
@@ -271,15 +288,9 @@ export function ExerciseGuideCard({
         borderRadius: 'var(--skin-radius)',
       }}
     >
+      {model && <ExerciseModelView model={model} label={exercise.displayName} fallback={loop} />}
       <div className="flex items-start gap-3">
-        <ExerciseLoopSvg
-          style={exercise.animStyle}
-          imageFrames={exercise.imageFrames}
-          fkAnimation={exercise.fkAnimation}
-          svgMarkup={exercise.svgMarkup}
-          svgFrames={exercise.svgFrames}
-          size={92}
-        />
+        {!model && loop}
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-extrabold uppercase">{exercise.displayName}</span>
