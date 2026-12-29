@@ -47,7 +47,7 @@ export default function HistoryPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const local = loadLocalSessions();
+    const local = loadLocalSessions(user);
     setSessions(local);
     setLoadFailed(false);
     if (user && !user.isAnonymous) {

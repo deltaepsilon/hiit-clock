@@ -8,9 +8,19 @@ service cloud.firestore {
       allow read, write: if isUser(uid);
     }
 
+    // Everything a user saves is private to them, including workout logs (sessions).
+    // Any rule that allows access wins, so a public read here would expose the logs.
     match /users/{uid}/{document=**} { 
+      allow read, write: if isUser(uid);
+    }
+
+    // Shared links open a timer without signing in.
+    match /users/{uid}/timers/{timerId} {
       allow read;
-      allow write: if isUser(uid);
+    }
+
+    match /users/{uid}/gyms/{gymId} {
+      allow read;
     }
   }
 }

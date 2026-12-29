@@ -23,6 +23,8 @@ export interface SessionPeriodEntry {
 
 export interface WorkoutSession {
   id: string;
+  /** The account that saved it. Unset for logs saved without signing in. */
+  ownerId?: string;
   timerId: string;
   timerName: string;
   gymId?: string;
@@ -111,13 +113,33 @@ export function mergeSessions(
   return [...byId.values()].sort((a, b) => b.completedAt - a.completedAt);
 }
 
-export function loadLocalSessions(): WorkoutSession[] {
-  return Object.values(readLocalSessions()).sort((a, b) => b.completedAt - a.completedAt);
+/** Leaves out logs that another account saved on this device. */
+export function visibleSessions(sessions: WorkoutSession[], user: User | null): WorkoutSession[] {
+  return sessions
+    .filter(s => !s.ownerId || s.ownerId === user?.uid)
+    .sort((a, b) => b.completedAt - a.completedAt);
+}
+
+export function loadLocalSessions(user: User | null): WorkoutSession[] {
+  return visibleSessions(Object.values(readLocalSessions()), user);
+}
+
+/** Marks this device's copies of an account's logs as belonging to that account. */
+function claimLocalSessions(uid: string, ids: string[]) {
+  const local = readLocalSessions();
+  const unclaimed = ids.filter(id => local[id] && !local[id].ownerId);
+  if (unclaimed.length === 0) return;
+  for (const id of unclaimed) local[id] = { ...local[id], ownerId: uid };
+  writeLocalSessions(local);
 }
 
 export async function fetchUserSessions(uid: string): Promise<WorkoutSession[]> {
   const { db } = getFirebaseClients();
   const snap = await getDocs(collection(db, 'users', uid, 'sessions'));
+  claimLocalSessions(
+    uid,
+    snap.docs.map(d => d.id)
+  );
   return snap.docs
     .map(d => ({ ...(d.data() as WorkoutSession), id: d.id }))
     .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
@@ -125,11 +147,12 @@ export async function fetchUserSessions(uid: string): Promise<WorkoutSession[]> 
 
 export async function saveWorkoutSession({
   user,
-  session,
+  session: edited,
 }: {
   user: User | null;
   session: WorkoutSession;
 }): Promise<WorkoutSession> {
+  const session = user && !user.isAnonymous ? { ...edited, ownerId: user.uid } : edited;
   const local = readLocalSessions();
   local[session.id] = session;
   writeLocalSessions(local);

@@ -45,9 +45,9 @@ export function DetailScreen({
 
   useEffect(() => {
     if (!timer?.id) return;
-    const match = loadLocalSessions().find(s => s.timerId === timer.id) ?? null;
+    const match = loadLocalSessions(user).find(s => s.timerId === timer.id) ?? null;
     setLastSession(match);
-  }, [timer?.id]);
+  }, [timer?.id, user]);
 
   const cycles = useMemo(() => buildTimerCycles(timer?.periods ?? []), [timer?.periods]);
   const totalSeconds = useMemo(() => calculateTotalSeconds(timer?.periods ?? []), [timer?.periods]);
