@@ -1,17 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { PlayerHowToPanel, type GuideStatus } from '@/components/player-how-to-panel';
 import { SessionLogger } from '@/components/session-logger';
 import { useAuth } from '@/core/auth-provider';
+import { findExerciseGuide } from '@/core/exercise-guide-lookup';
 import { useExerciseVisuals } from '@/core/exercise-visual-store';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
 import { useSettings } from '@/core/settings-provider';
 import { fetchTimerById } from '@/core/timers-store';
-import { SHARED_USER, type Timer } from '@/core/types';
+import { SHARED_USER, type Period, type Timer } from '@/core/types';
 import { useTimerEngine } from '@/core/use-timer-engine';
-import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
+import type { ExerciseGuide } from '@/data/exercises';
 import { isAdminEmail } from '@/lib/admin-auth';
 import { trackEvent } from '@/lib/analytics';
 import { preloadExerciseModel } from '@/lib/exercise-model-library';
@@ -22,6 +23,10 @@ import { useActiveSkin } from '@/skins/registry';
 interface ResolvedGuideEntry {
   guide: ExerciseGuide;
   status: GuideStatus;
+}
+
+function getGuideKey(period: Period | null, fallback = ''): string {
+  return (period?.exerciseSlug || period?.name || fallback).trim().toLowerCase();
 }
 
 export function PlayerScreen({
@@ -40,6 +45,8 @@ export function PlayerScreen({
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [logSession, setLogSession] = useState<WorkoutSession | null>(null);
   const [guidesByKey, setGuidesByKey] = useState<Record<string, ResolvedGuideEntry>>({});
+  const [lookedUpKeys, setLookedUpKeys] = useState<string[]>([]);
+  const requestedGuidesRef = useRef(new Set<string>());
   const [animOptionsByKey, setAnimOptionsByKey] = useState<Record<string, AnimationOption[]>>({});
   const [debugBatchesByKey, setDebugBatchesByKey] = useState<Record<string, GenerationDebugBatch[]>>({});
   const [promptHint, setPromptHint] = useState('');
@@ -77,70 +84,34 @@ export function PlayerScreen({
   const engine = useTimerEngine({ timer, settings, onStart, onComplete });
 
   const activePeriod = engine.snapshot.period;
-  const activeKey = (activePeriod?.exerciseSlug || activePeriod?.name || timer?.name || '')
-    .trim()
-    .toLowerCase();
+  const activeKey = getGuideKey(activePeriod, timer?.name);
+  const activePeriodIndex = engine.snapshot.periodIndex;
+  const upcomingWork = useMemo(
+    () =>
+      engine.cycles
+        .flatMap(cycle => cycle.periods)
+        .slice(activePeriodIndex)
+        .filter(p => p.type === 'work'),
+    [engine.cycles, activePeriodIndex]
+  );
 
-  // Resolve the guide once the workout starts, so HOW TO opens without waiting
+  useEffect(() => setAiError(null), [activeKey]);
+
+  // Look up this exercise and the next one once the workout starts, so HOW TO opens without waiting
   const isStarted = engine.playState !== 'stopped' || engine.readoutMode === 'HOWTO';
   useEffect(() => {
-    setAiError(null);
-    if (!isStarted || !activePeriod || activePeriod.type !== 'work') return;
-    if (!activeKey || guidesByKey[activeKey]) return;
-
-    let cancelled = false;
-    const slug = activePeriod.exerciseSlug;
-
-    if (slug) {
-      const fromCatalog = getExerciseBySlug(slug);
-      if (fromCatalog) {
-        setGuidesByKey(prev => ({
-          ...prev,
-          [activeKey]: { guide: fromCatalog, status: 'saved' },
-        }));
-        return;
-      }
-      fetch(`/api/exercises?slug=${encodeURIComponent(slug)}`)
-        .then(r => (r.ok ? r.json() : null))
-        .then((data: { exercise?: ExerciseGuide | null } | null) => {
-          if (!cancelled && data?.exercise) {
-            setGuidesByKey(prev => ({
-              ...prev,
-              [activeKey]: { guide: data.exercise!, status: 'saved' },
-            }));
-          }
-        })
-        .catch(() => {});
-      return;
-    }
-
-    fetch(`/api/exercises?q=${encodeURIComponent(activePeriod.name)}`)
-      .then(r => (r.ok ? r.json() : null))
-      .then((data: { bestMatch?: ExerciseGuide | null } | null) => {
-        if (cancelled) return;
-        const match = data?.bestMatch ?? lookupCachedExercise(activePeriod.name);
-        if (match) {
-          setGuidesByKey(prev => ({
-            ...prev,
-            [activeKey]: { guide: match, status: 'suggested' },
-          }));
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        const local = lookupCachedExercise(activePeriod.name);
-        if (local) {
-          setGuidesByKey(prev => ({
-            ...prev,
-            [activeKey]: { guide: local, status: 'suggested' },
-          }));
-        }
+    if (!isStarted) return;
+    for (const period of upcomingWork.slice(0, 2)) {
+      const key = getGuideKey(period);
+      if (!key || requestedGuidesRef.current.has(key)) continue;
+      requestedGuidesRef.current.add(key);
+      void findExerciseGuide(period).then(found => {
+        // Notes the user generated in the meantime stay.
+        if (found) setGuidesByKey(prev => (prev[key] ? prev : { ...prev, [key]: found }));
+        setLookedUpKeys(prev => [...prev, key]);
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isStarted, activePeriod, activeKey, guidesByKey]);
+    }
+  }, [isStarted, upcomingWork]);
 
   const resolvedEntry = guidesByKey[activeKey] ?? null;
   const activeAnimOptions = animOptionsByKey[activeKey] ?? [];
@@ -159,17 +130,14 @@ export function PlayerScreen({
   );
 
   // Fetch this exercise's model, or the next one's during rest, before How To is opened.
-  const activePeriodIndex = engine.snapshot.periodIndex;
   const upcomingClipIds = useMemo(() => {
-    const periods = engine.cycles.flatMap(cycle => cycle.periods);
-    const clipIds = periods.slice(activePeriodIndex).flatMap(p => {
-      if (p.type !== 'work') return [];
+    const clipIds = upcomingWork.flatMap(p => {
       const match = matchExerciseModel({ name: p.name, slug: p.exerciseSlug });
       const shown = match && (getVisual(p.name) ?? match.defaultVisual) === 'model';
       return shown ? [match.model.clipId] : [];
     });
     return [...new Set(clipIds)].slice(0, 2).join(',');
-  }, [engine.cycles, activePeriodIndex, getVisual]);
+  }, [upcomingWork, getVisual]);
   useEffect(() => {
     if (!isStarted || !upcomingClipIds) return;
     upcomingClipIds.split(',').forEach(preloadExerciseModel);
@@ -397,6 +365,7 @@ export function PlayerScreen({
       isComplete={engine.snapshot.isComplete}
       guide={resolvedEntry?.guide ?? null}
       guideStatus={resolvedEntry?.status ?? 'none'}
+      isLookingUp={activePeriod?.type === 'work' && !resolvedEntry && !lookedUpKeys.includes(activeKey)}
       modelMatch={modelMatch}
       visual={visual}
       onChooseVisual={handleChooseVisual}

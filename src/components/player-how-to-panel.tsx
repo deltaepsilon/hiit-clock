@@ -20,6 +20,7 @@ interface PlayerHowToPanelProps {
   isComplete: boolean;
   guide: ExerciseGuide | null;
   guideStatus: GuideStatus;
+  isLookingUp: boolean;
   modelMatch: ExerciseModelMatch | null;
   visual: ExerciseVisual;
   onChooseVisual: (visual: ExerciseVisual) => void;
@@ -90,6 +91,7 @@ export function PlayerHowToPanel({
   isComplete,
   guide,
   guideStatus,
+  isLookingUp,
   modelMatch,
   visual,
   onChooseVisual,
@@ -341,7 +343,13 @@ export function PlayerHowToPanel({
         </div>
       )}
 
-      {!hasAnything && (
+      {isLookingUp && (
+        <p className="flex items-center justify-center gap-2 p-4 text-xs font-bold" role="status">
+          <Loader2 className="h-4 w-4 animate-spin" /> Looking up {periodName}…
+        </p>
+      )}
+
+      {!hasAnything && !isLookingUp && (
         <div
           className="flex flex-col items-center gap-3 p-4 text-center"
           style={{
@@ -395,7 +403,7 @@ export function PlayerHowToPanel({
         </div>
       )}
 
-      {hasAnything && !guide && activePeriod?.type === 'work' && (
+      {hasAnything && !guide && !isLookingUp && activePeriod?.type === 'work' && (
         <div className="flex justify-center">
           <button
             type="button"
