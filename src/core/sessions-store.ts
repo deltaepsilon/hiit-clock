@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocsFromServer, setDoc } from 'firebase/firestore';
 import { getFirebaseClients } from '@/lib/firebase';
 import type { Timer } from './types';
 
@@ -135,7 +135,7 @@ function claimLocalSessions(uid: string, ids: string[]) {
 
 export async function fetchUserSessions(uid: string): Promise<WorkoutSession[]> {
   const { db } = getFirebaseClients();
-  const snap = await getDocs(collection(db, 'users', uid, 'sessions'));
+  const snap = await getDocsFromServer(collection(db, 'users', uid, 'sessions'));
   claimLocalSessions(
     uid,
     snap.docs.map(d => d.id)
@@ -143,6 +143,29 @@ export async function fetchUserSessions(uid: string): Promise<WorkoutSession[]> 
   return snap.docs
     .map(d => ({ ...(d.data() as WorkoutSession), id: d.id }))
     .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
+}
+
+/** Moves logs saved on this device without signing in to the account that signed in. */
+export async function copyGuestSessions(user: User): Promise<void> {
+  const getGuestSessions = () => Object.values(readLocalSessions()).filter(s => !s.ownerId);
+  if (user.isAnonymous || getGuestSessions().length === 0) return;
+
+  // Claims logs the account already has, so an old copy here can't replace a newer one there.
+  await fetchUserSessions(user.uid);
+
+  const { db } = getFirebaseClients();
+  const results = await Promise.allSettled(
+    getGuestSessions().map(async guest => {
+      const session: WorkoutSession = { ...guest, ownerId: user.uid };
+      await setDoc(
+        doc(db, 'users', user.uid, 'sessions', session.id),
+        JSON.parse(JSON.stringify(session))
+      );
+      claimLocalSessions(user.uid, [session.id]);
+    })
+  );
+  const failed = results.find(r => r.status === 'rejected');
+  if (failed) throw failed.reason;
 }
 
 export async function saveWorkoutSession({

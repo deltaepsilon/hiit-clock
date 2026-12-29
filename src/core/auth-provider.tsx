@@ -22,6 +22,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { copyGuestSessions } from '@/core/sessions-store';
 import { getFirebaseClients } from '@/lib/firebase';
 import { useSkin } from '@/skins/skin-provider';
 import { isSkinId, type SkinId } from '@/skins/types';
@@ -61,6 +62,11 @@ const AuthContext = createContext<AuthContextValue>({
   magicLinkStatus: null,
 });
 
+/** Logs that fail to copy stay on the device and are tried again next time the app opens. */
+function copyGuestLogs(user: User) {
+  copyGuestSessions(user).catch(err => console.error('Could not copy guest workout logs', err));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
 
       if (nextUser && !nextUser.isAnonymous) {
+        copyGuestLogs(nextUser);
         try {
           const snap = await getDoc(doc(db, 'profiles', nextUser.uid));
           if (snap.exists()) {
@@ -124,7 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const provider = new GoogleAuthProvider();
     if (auth.currentUser?.isAnonymous) {
       try {
-        await linkWithPopup(auth.currentUser, provider);
+        const { user: linkedUser } = await linkWithPopup(auth.currentUser, provider);
+        // Linking keeps the same user, so onAuthStateChanged does not run.
+        copyGuestLogs(linkedUser);
         return;
       } catch {
         // Account already exists — fall through to normal signInWithPopup
