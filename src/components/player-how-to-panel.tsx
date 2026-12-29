@@ -1,12 +1,13 @@
 'use client';
 
-import { Check, Film, Loader2, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { Box, Check, Film, Loader2, PersonStanding, RefreshCw, Save, Sparkles } from 'lucide-react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
 import { formatTimeMMSS } from '@/core/timer-math';
 import type { CyclePeriod, Timer } from '@/core/types';
 import type { ExerciseGuide } from '@/data/exercises';
+import type { ExerciseModelMatch, ExerciseVisual } from '@/lib/exercise-model-match';
 import type { GenerationDebugBatch } from '@/lib/generation-debug';
 
 export type GuideStatus = 'none' | 'suggested' | 'draft' | 'saved';
@@ -19,6 +20,9 @@ interface PlayerHowToPanelProps {
   isComplete: boolean;
   guide: ExerciseGuide | null;
   guideStatus: GuideStatus;
+  modelMatch: ExerciseModelMatch | null;
+  visual: ExerciseVisual;
+  onChooseVisual: (visual: ExerciseVisual) => void;
   aiLoading: boolean;
   savingToLibrary: boolean;
   aiError: string | null;
@@ -35,6 +39,49 @@ interface PlayerHowToPanelProps {
   onDismissAnimation: (optionId: string) => void;
 }
 
+function ExerciseVisualSwitch({
+  match,
+  visual,
+  onChoose,
+}: {
+  match: ExerciseModelMatch;
+  visual: ExerciseVisual;
+  onChoose: (visual: ExerciseVisual) => void;
+}) {
+  const showsModel = visual === 'model';
+  const Icon = showsModel ? PersonStanding : Box;
+  let description = showsModel ? '3D animation' : 'Stick figure';
+  if (showsModel && !match.isExact) description = `Closest 3D match: ${match.displayName}`;
+
+  return (
+    <div
+      className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]"
+      style={{
+        backgroundColor: 'var(--skin-surface)',
+        color: 'var(--skin-ink)',
+        border: '1.5px solid var(--skin-border)',
+        borderRadius: 'var(--skin-radius)',
+      }}
+    >
+      <span className="font-bold">{description}</span>
+      <button
+        type="button"
+        onClick={() => onChoose(showsModel ? 'stick' : 'model')}
+        className="inline-flex shrink-0 cursor-pointer items-center gap-1 px-2.5 py-2 text-[10px] font-extrabold uppercase"
+        style={{
+          backgroundColor: 'var(--skin-bg)',
+          color: 'var(--skin-ink)',
+          border: '1px solid var(--skin-border)',
+          borderRadius: 'var(--skin-radius)',
+        }}
+      >
+        <Icon className="h-3 w-3" />
+        {showsModel ? 'Use stick figure' : `Show 3D ${match.displayName}`}
+      </button>
+    </div>
+  );
+}
+
 export function PlayerHowToPanel({
   timer,
   activePeriod,
@@ -43,6 +90,9 @@ export function PlayerHowToPanel({
   isComplete,
   guide,
   guideStatus,
+  modelMatch,
+  visual,
+  onChooseVisual,
   aiLoading,
   savingToLibrary,
   aiError,
@@ -135,7 +185,10 @@ export function PlayerHowToPanel({
 
       {guide && (
         <div className="space-y-2">
-          {guideStatus === 'suggested' && (
+          {modelMatch && (
+            <ExerciseVisualSwitch match={modelMatch} visual={visual} onChoose={onChooseVisual} />
+          )}
+          {guideStatus === 'suggested' && !modelMatch && (
             <div
               className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px]"
               style={{
@@ -184,7 +237,11 @@ export function PlayerHowToPanel({
             </div>
           )}
 
-          <ExerciseGuideCard exercise={guide} showModel />
+          <ExerciseGuideCard
+            exercise={guide}
+            model={visual === 'model' ? modelMatch?.model : null}
+            modelName={modelMatch?.displayName}
+          />
 
           {/* Optional extra description to steer AI notes/animation */}
           <input

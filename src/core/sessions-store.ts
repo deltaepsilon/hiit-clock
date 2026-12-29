@@ -88,6 +88,29 @@ export function createSessionFromTimer(
   };
 }
 
+/** A log for a workout done without a timer. */
+export function createBlankSession(): WorkoutSession {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID().slice(0, 12),
+    timerId: '',
+    timerName: 'Workout',
+    startedAt: now,
+    completedAt: now,
+    totalSecondsElapsed: 0,
+    entries: [],
+  };
+}
+
+/** Combines this device's logs with the account's, which win when both have one. */
+export function mergeSessions(
+  local: WorkoutSession[],
+  remote: WorkoutSession[]
+): WorkoutSession[] {
+  const byId = new Map([...local, ...remote].map(session => [session.id, session]));
+  return [...byId.values()].sort((a, b) => b.completedAt - a.completedAt);
+}
+
 export function loadLocalSessions(): WorkoutSession[] {
   return Object.values(readLocalSessions()).sort((a, b) => b.completedAt - a.completedAt);
 }

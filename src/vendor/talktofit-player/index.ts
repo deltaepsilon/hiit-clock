@@ -4,7 +4,7 @@ import { Library, type Asset, type Framing, type Header, type Sex } from './asse
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
 
-export { Library, readClip } from './asset'
+export { Asset, Library, readClip } from './asset'
 export type { ClipHeader, Framing, Header, RigHeader, Sex } from './asset'
 export { Skin } from './skin'
 export type { Weights } from './skin'
@@ -17,8 +17,8 @@ export interface Mistake {
 }
 
 export interface PlayerOptions {
-  /** Address of the data folder. */
-  data: string
+  /** Where the files come from. Players may share one. */
+  library: Library
   /** Colour of the working muscles. */
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
@@ -72,6 +72,7 @@ export class ExercisePlayer {
   private last = 0
   private clock = 0
   private running = true
+  private held = false
   private weights: Weights = { good: 1 }
   private change: { from: Weights; to: string; time: number } | null = null
   private move: { from: View; to: View; time: number } | null = null
@@ -86,7 +87,7 @@ export class ExercisePlayer {
     readonly canvas: HTMLCanvasElement,
     private readonly options: PlayerOptions,
   ) {
-    this.library = new Library(options.data.replace(/\/$/, ''))
+    this.library = options.library
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)
@@ -102,7 +103,9 @@ export class ExercisePlayer {
     this.controls.addEventListener('start', () => {
       this.move = null
       this.controls.autoRotate = false
+      this.held = true
     })
+    this.controls.addEventListener('end', () => (this.held = false))
     this.controls.addEventListener('change', () => this.wake())
     this.size = new ResizeObserver(() => this.resize())
     this.size.observe(canvas)
@@ -184,7 +187,8 @@ export class ExercisePlayer {
     this.scene.add(group)
     this.loaded = { skin, group, body, props, parts, rigid: turning }
 
-    this.clock = 0
+    // Half a frame in, so uneven screen timing does not repeat or skip a pose.
+    this.clock = 0.5
     this.last = 0
     this.weights = { good: 1 }
     this.change = this.move = this.mistake = null
@@ -372,6 +376,9 @@ export class ExercisePlayer {
 
   private tick(time: number) {
     this.raf = 0
+    // The clips have no poses between their frames, so faster drawing is only for movement of the camera.
+    const smooth = this.held || this.change || this.move
+    if (this.loaded && this.running && this.last && !smooth && time - this.last < 1000 / this.fps - 4) return this.wake()
     // A tab in the background must not jump ahead when it comes back.
     const dt = Math.min(1 / 12, this.last ? (time - this.last) / 1000 : 0)
     this.last = time

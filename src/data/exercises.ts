@@ -469,7 +469,7 @@ export const EXERCISE_CATALOG: readonly ExerciseGuide[] = [
 const EXERCISE_BY_SLUG = new Map<string, ExerciseGuide>();
 const ALIAS_MAP = new Map<string, ExerciseGuide>();
 
-function normalizeKey(input: string): string {
+export function normalizeExerciseName(input: string): string {
   return input
     .toLowerCase()
     .replace(/^\d+[\.\)\-:\s]+/, '')
@@ -480,10 +480,10 @@ function normalizeKey(input: string): string {
 
 for (const ex of EXERCISE_CATALOG) {
   EXERCISE_BY_SLUG.set(ex.slug, ex);
-  ALIAS_MAP.set(normalizeKey(ex.displayName), ex);
-  ALIAS_MAP.set(normalizeKey(ex.slug.replace(/-/g, ' ')), ex);
+  ALIAS_MAP.set(normalizeExerciseName(ex.displayName), ex);
+  ALIAS_MAP.set(normalizeExerciseName(ex.slug.replace(/-/g, ' ')), ex);
   for (const alias of ex.aliases) {
-    ALIAS_MAP.set(normalizeKey(alias), ex);
+    ALIAS_MAP.set(normalizeExerciseName(alias), ex);
   }
 }
 
@@ -492,17 +492,16 @@ export function getExerciseBySlug(slug?: string | null): ExerciseGuide | null {
   return EXERCISE_BY_SLUG.get(slug) ?? null;
 }
 
-export function lookupCachedExercise(rawName: string): ExerciseGuide | null {
-  const norm = normalizeKey(rawName);
-  if (!norm) return null;
-  const exact = ALIAS_MAP.get(norm);
-  if (exact) return exact;
+/** Exercises whose name appears in phrases like "3x10 Back Squat", longest name first. */
+export function findExercisesNamedIn(rawName: string): ExerciseGuide[] {
+  const name = normalizeExerciseName(rawName);
+  const named = [...ALIAS_MAP]
+    .filter(([alias]) => alias === name || (alias.length >= 4 && name.includes(alias)))
+    .sort(([a], [b]) => b.length - a.length)
+    .map(([, exercise]) => exercise);
+  return [...new Set(named)];
+}
 
-  // Substring match for phrases like "3x10 Back Squat" or "Slingshot Clockwise"
-  for (const [alias, ex] of ALIAS_MAP.entries()) {
-    if (alias.length >= 4 && norm.includes(alias)) {
-      return ex;
-    }
-  }
-  return null;
+export function lookupCachedExercise(rawName: string): ExerciseGuide | null {
+  return findExercisesNamedIn(rawName)[0] ?? null;
 }

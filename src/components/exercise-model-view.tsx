@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { EXERCISE_MODELS_URL, type ExerciseModel } from '@/data/exercise-models';
+import type { ExerciseModel } from '@/data/exercise-models';
+import { exerciseModelLibrary } from '@/lib/exercise-model-library';
 import type { ExercisePlayer } from '@/vendor/talktofit-player';
 
 interface ExerciseModelViewProps {
@@ -38,7 +39,7 @@ export function ExerciseModelView({ model, label, fallback }: ExerciseModelViewP
       try {
         const { ExercisePlayer } = await import('@/vendor/talktofit-player');
         if (cancelled) return;
-        created = new ExercisePlayer(canvas, { data: EXERCISE_MODELS_URL });
+        created = new ExercisePlayer(canvas, { library: exerciseModelLibrary });
         // Horizontal drags turn the body and vertical drags scroll the page.
         canvas.style.touchAction = 'pan-y';
         setPlayer(created);

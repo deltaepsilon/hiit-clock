@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { PlayerHowToPanel, type GuideStatus } from '@/components/player-how-to-panel';
 import { SessionLogger } from '@/components/session-logger';
 import { useAuth } from '@/core/auth-provider';
+import { useExerciseVisuals } from '@/core/exercise-visual-store';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
 import { useSettings } from '@/core/settings-provider';
 import { fetchTimerById } from '@/core/timers-store';
@@ -13,6 +14,8 @@ import { useTimerEngine } from '@/core/use-timer-engine';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import { isAdminEmail } from '@/lib/admin-auth';
 import { trackEvent } from '@/lib/analytics';
+import { preloadExerciseModel } from '@/lib/exercise-model-library';
+import { matchExerciseModel, type ExerciseVisual } from '@/lib/exercise-model-match';
 import type { GenerationDebugBatch } from '@/lib/generation-debug';
 import { useActiveSkin } from '@/skins/registry';
 
@@ -78,10 +81,11 @@ export function PlayerScreen({
     .trim()
     .toLowerCase();
 
-  // Resolve guide from catalog or shared Firestore exercise library when HOW TO tab is open
+  // Resolve the guide once the workout starts, so HOW TO opens without waiting
+  const isStarted = engine.playState !== 'stopped' || engine.readoutMode === 'HOWTO';
   useEffect(() => {
     setAiError(null);
-    if (engine.readoutMode !== 'HOWTO' || !activePeriod || activePeriod.type !== 'work') return;
+    if (!isStarted || !activePeriod || activePeriod.type !== 'work') return;
     if (!activeKey || guidesByKey[activeKey]) return;
 
     let cancelled = false;
@@ -136,10 +140,40 @@ export function PlayerScreen({
     return () => {
       cancelled = true;
     };
-  }, [engine.readoutMode, activePeriod, activeKey, guidesByKey]);
+  }, [isStarted, activePeriod, activeKey, guidesByKey]);
 
   const resolvedEntry = guidesByKey[activeKey] ?? null;
   const activeAnimOptions = animOptionsByKey[activeKey] ?? [];
+
+  const { getVisual, chooseVisual } = useExerciseVisuals();
+  const visualName = activePeriod?.name || timer?.name || '';
+  const guide = resolvedEntry?.guide;
+  const modelMatch = useMemo(
+    () => matchExerciseModel({ name: visualName, slug: activePeriod?.exerciseSlug, guide }),
+    [visualName, activePeriod?.exerciseSlug, guide]
+  );
+  const visual = getVisual(visualName) ?? modelMatch?.defaultVisual ?? 'stick';
+  const handleChooseVisual = useCallback(
+    (next: ExerciseVisual) => chooseVisual(visualName, next),
+    [chooseVisual, visualName]
+  );
+
+  // Fetch this exercise's model, or the next one's during rest, before How To is opened.
+  const activePeriodIndex = engine.snapshot.periodIndex;
+  const upcomingClipIds = useMemo(() => {
+    const periods = engine.cycles.flatMap(cycle => cycle.periods);
+    const clipIds = periods.slice(activePeriodIndex).flatMap(p => {
+      if (p.type !== 'work') return [];
+      const match = matchExerciseModel({ name: p.name, slug: p.exerciseSlug });
+      const shown = match && (getVisual(p.name) ?? match.defaultVisual) === 'model';
+      return shown ? [match.model.clipId] : [];
+    });
+    return [...new Set(clipIds)].slice(0, 2).join(',');
+  }, [engine.cycles, activePeriodIndex, getVisual]);
+  useEffect(() => {
+    if (!isStarted || !upcomingClipIds) return;
+    upcomingClipIds.split(',').forEach(preloadExerciseModel);
+  }, [isStarted, upcomingClipIds]);
 
   const handleAcceptSuggestion = useCallback(() => {
     if (!activeKey || !resolvedEntry) return;
@@ -279,8 +313,9 @@ export function PlayerScreen({
           status: 'draft',
         },
       }));
+      handleChooseVisual('stick');
     },
-    [activeKey, resolvedEntry]
+    [activeKey, resolvedEntry, handleChooseVisual]
   );
 
   const handleDismissAnimation = useCallback(
@@ -362,6 +397,9 @@ export function PlayerScreen({
       isComplete={engine.snapshot.isComplete}
       guide={resolvedEntry?.guide ?? null}
       guideStatus={resolvedEntry?.status ?? 'none'}
+      modelMatch={modelMatch}
+      visual={visual}
+      onChooseVisual={handleChooseVisual}
       aiLoading={aiLoading}
       savingToLibrary={savingToLibrary}
       aiError={aiError}
