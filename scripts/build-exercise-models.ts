@@ -4,15 +4,15 @@
  *   bun scripts/build-exercise-models.ts <talktofit data folder>
  *
  * Reads clips/, rigs/, equipment/ and skins/ from the source folder and writes
- * public/exercise-models/<version>/. Change EXERCISE_MODELS_URL whenever the output
- * changes: phones keep these files for a year. The skin needs ImageMagick (`magick`).
+ * public/exercise-models/<version>/. Change EXERCISE_MODELS_URL whenever an existing
+ * file changes: phones keep these files for a year. The skin needs ImageMagick (`magick`).
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { EXERCISE_MODELS_URL, MODEL_CLIP_IDS } from '../src/data/exercise-models';
-import { packRig, packRigVariant, stripClip } from '../src/lib/exercise-model-pack';
+import { getEquipmentNames, packRig, packRigVariant, stripClip } from '../src/lib/exercise-model-pack';
 import { readClip } from '../src/vendor/talktofit-player/asset';
 
 const BASE_RIG = 'body-palm-male';
@@ -47,9 +47,9 @@ const rigs = new Set<string>();
 const equipment = new Set<string>();
 for (const id of MODEL_CLIP_IDS) {
   const bytes = read(`clips/${id}-male.bin`);
-  const { rig, prop } = readClip(bytes).header;
-  rigs.add(rig);
-  if (prop) equipment.add(prop);
+  const { header } = readClip(bytes);
+  rigs.add(header.rig);
+  getEquipmentNames(header).forEach(name => equipment.add(name));
   write(`clips/${id}-male.bin`, stripClip(bytes));
 }
 

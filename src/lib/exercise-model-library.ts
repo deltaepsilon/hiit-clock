@@ -1,5 +1,5 @@
 import { EXERCISE_MODELS_URL } from '@/data/exercise-models';
-import { unpackRig, type PackedRigHeader } from '@/lib/exercise-model-pack';
+import { getEquipmentNames, unpackRig, type PackedRigHeader } from '@/lib/exercise-model-pack';
 import {
   Asset,
   Library,
@@ -46,8 +46,9 @@ class ExerciseModelLibrary extends Library {
 
   async preload(clipId: string): Promise<void> {
     const loadSkin = this.once('skin', () => fetchBytes(this.skin('male')));
-    const { rig, prop } = (await this.clip(clipId, 'male')).header;
-    await Promise.all([loadSkin, this.rig(rig), prop ? this.equipment(prop) : null]);
+    const { header } = await this.clip(clipId, 'male');
+    const equipment = getEquipmentNames(header).map(name => this.equipment(name));
+    await Promise.all([loadSkin, this.rig(header.rig), ...equipment]);
   }
 
   private baseRig() {

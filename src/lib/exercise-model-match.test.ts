@@ -14,9 +14,11 @@ describe('matchExerciseModel', () => {
     ['KB Swings', ['Kettlebell Swing', true, 'model']],
     ['Frog hop burpees', ['Burpee', false, 'model']],
     ['Wall squat with a twist', ['Air Squat', false, 'model']],
-    ['Goblet Squat', ['Air Squat', false, 'stick']],
-    ['3x10 Back Squat', ['Air Squat', false, 'stick']],
-    ['Plank', null],
+    ['Goblet Squat', ['Goblet Squat', true, 'model']],
+    ['3x10 Back Squat', ['Back Squat', false, 'model']],
+    ['Chin-ups', ['Pull-Up', true, 'model']],
+    ['Kettlebell slingshot', null],
+    ['Slingshot into squat', ['Air Squat', false, 'stick']],
     ['Bear crawl', null],
     ['', null],
   ])('%s', (name, expected) => {
@@ -25,7 +27,7 @@ describe('matchExerciseModel', () => {
 
   test('an attached exercise wins over the period name', () => {
     expect(summarize({ name: 'Round 1', slug: 'burpee' })).toEqual(['Burpee', true, 'model']);
-    expect(summarize({ name: 'Squats', slug: 'goblet-squat' })).toEqual(['Air Squat', false, 'stick']);
+    expect(summarize({ name: 'Squats', slug: 'kettlebell-slingshot' })).toEqual(['Air Squat', false, 'stick']);
   });
 
   test('a library figure made for this exact movement is shown first', () => {

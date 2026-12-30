@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { EXERCISE_MODELS_URL, getExerciseModel } from '@/data/exercise-models';
 import { EXERCISE_CATALOG } from '@/data/exercises';
-import { packRig, packRigVariant, unpackRig, type PackedRigHeader } from '@/lib/exercise-model-pack';
+import { getEquipmentNames, packRig, packRigVariant, unpackRig, type PackedRigHeader } from '@/lib/exercise-model-pack';
 import { Asset, readClip, Skin, type RigHeader } from '@/vendor/talktofit-player';
 
 const DATA_DIR = join(import.meta.dir, '../../public', EXERCISE_MODELS_URL);
@@ -28,24 +28,21 @@ const modelled = EXERCISE_CATALOG.flatMap(({ slug }) => {
 });
 
 describe('exercise models', () => {
-  test('the pilot covers five catalog exercises', () => {
-    expect(modelled.map(({ slug }) => slug).sort()).toEqual([
-      'air-squat',
-      'burpee',
-      'kettlebell-swing',
-      'mountain-climber',
-      'push-up',
-    ]);
+  test('cover every catalog exercise except the slingshot', () => {
+    const missing = EXERCISE_CATALOG.filter(({ slug }) => !getExerciseModel(slug));
+    expect(missing.map(({ slug }) => slug)).toEqual(['kettlebell-slingshot']);
   });
 
   test.each(modelled)('$slug has every file it needs and plays', ({ model }) => {
     const clip = readClip(readBytes(`clips/${model.clipId}-male.bin`));
-    const { rig, prop, counts, paths } = clip.header;
+    const { rig, counts, paths } = clip.header;
     const skin = new Skin(clip, readRig(rig));
 
     expect(Object.keys(paths)).toEqual(['good']);
     expect(model.muscleShares.length).toBe(counts.length - 1);
-    if (prop) expect(readBytes(`equipment/${prop}.bin`).byteLength).toBeGreaterThan(0);
+    for (const name of getEquipmentNames(clip.header)) {
+      expect(readBytes(`equipment/${name}.bin`).byteLength).toBeGreaterThan(0);
+    }
     for (let frame = 0; frame < skin.frames; frame++) {
       skin.pose(frame);
       expect(skin.points.every(Number.isFinite)).toBe(true);

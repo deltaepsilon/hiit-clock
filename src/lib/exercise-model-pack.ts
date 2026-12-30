@@ -89,6 +89,12 @@ export function unpackRig(
   return bytes;
 }
 
+/** Everything a clip needs from equipment/: what is held, and what stands still. */
+export function getEquipmentNames({ prop, stationary, pieces = [], rigid = [] }: ClipHeader): string[] {
+  const names = [prop, stationary, ...pieces.map(([name]) => name), ...rigid];
+  return [...new Set(names.filter(name => name !== undefined))];
+}
+
 /** Drops the "common mistake" versions of a clip, which HiiT Clock does not show. */
 export function stripClip(bytes: ArrayBuffer): Uint8Array {
   const { header } = readClip(bytes);
