@@ -6,6 +6,7 @@ import {
   getPlaybackSnapshot,
   getUpcomingPeriods,
 } from './timer-math';
+import { hasExercise } from './period-exercise';
 import {
   READOUT_MODES,
   type CyclePeriod,
@@ -29,6 +30,8 @@ export interface TimerEngine {
   upcoming: CyclePeriod[];
   playState: PlayState;
   readoutMode: ReadoutMode;
+  /** The modes that apply to the current period. */
+  readoutModes: ReadoutMode[];
   isFlashing: boolean;
   mediaSessionEnabled: boolean;
   setMediaSessionEnabled: (enabled: boolean) => void;
@@ -64,7 +67,7 @@ export function useTimerEngine({
 
   const [playState, setPlayState] = useState<PlayState>('stopped');
   const [secondsElapsed, setSecondsElapsed] = useState(0);
-  const [readoutMode, setReadoutModeState] = useState<ReadoutMode>('COUNTDOWN');
+  const [selectedMode, setReadoutModeState] = useState<ReadoutMode>('COUNTDOWN');
   const [mediaSessionEnabled, setMediaSessionEnabled] = useState(false);
 
   const startedAtMsRef = useRef<number>(0);
@@ -251,27 +254,25 @@ export function useTimerEngine({
 
   const isModeAvailable = useCallback(
     (mode: ReadoutMode) => {
-      if (mode === 'HOWTO') {
-        return Boolean(
+      if (mode !== 'HOWTO') return true;
+      const { period } = snapshot;
+      if (!period || period.type === 'prepare') return false;
+      return Boolean(
+        hasExercise(period) ||
           timer?.description?.trim() ||
-            snapshot.period?.file?.downloadURL ||
-            timer?.file?.downloadURL ||
-            snapshot.period?.type === 'work'
-        );
-      }
-      return true;
+          period.file?.downloadURL ||
+          timer?.file?.downloadURL
+      );
     },
-    [
-      timer?.description,
-      timer?.file?.downloadURL,
-      snapshot.period?.file?.downloadURL,
-      snapshot.period?.type,
-    ]
+    [timer?.description, timer?.file?.downloadURL, snapshot.period]
   );
+  const readoutModes = useMemo(() => READOUT_MODES.filter(isModeAvailable), [isModeAvailable]);
+  // HOW TO stays selected through a rest and comes back with the next exercise.
+  const readoutMode = isModeAvailable(selectedMode) ? selectedMode : 'COUNTDOWN';
 
   const cycleReadoutMode = useCallback(() => {
     setReadoutModeState(prev => {
-      const startIdx = READOUT_MODES.indexOf(prev);
+      const startIdx = READOUT_MODES.indexOf(isModeAvailable(prev) ? prev : 'COUNTDOWN');
       for (let step = 1; step <= READOUT_MODES.length; step++) {
         const candidate = READOUT_MODES[(startIdx + step) % READOUT_MODES.length];
         if (isModeAvailable(candidate)) return candidate;
@@ -326,6 +327,7 @@ export function useTimerEngine({
     upcoming,
     playState,
     readoutMode,
+    readoutModes,
     isFlashing,
     mediaSessionEnabled,
     setMediaSessionEnabled,

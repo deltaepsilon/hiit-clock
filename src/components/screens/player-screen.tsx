@@ -6,6 +6,7 @@ import { PlayerHowToPanel, type GuideStatus } from '@/components/player-how-to-p
 import { SessionLogger } from '@/components/session-logger';
 import { useAuth } from '@/core/auth-provider';
 import { findExerciseGuide } from '@/core/exercise-guide-lookup';
+import { hasExercise } from '@/core/period-exercise';
 import { useExerciseVisuals } from '@/core/exercise-visual-store';
 import { createSessionFromTimer, type WorkoutSession } from '@/core/sessions-store';
 import { useSettings } from '@/core/settings-provider';
@@ -91,7 +92,7 @@ export function PlayerScreen({
       engine.cycles
         .flatMap(cycle => cycle.periods)
         .slice(activePeriodIndex)
-        .filter(p => p.type === 'work'),
+        .filter(hasExercise),
     [engine.cycles, activePeriodIndex]
   );
 
@@ -365,7 +366,7 @@ export function PlayerScreen({
       isComplete={engine.snapshot.isComplete}
       guide={resolvedEntry?.guide ?? null}
       guideStatus={resolvedEntry?.status ?? 'none'}
-      isLookingUp={activePeriod?.type === 'work' && !resolvedEntry && !lookedUpKeys.includes(activeKey)}
+      isLookingUp={Boolean(activePeriod && hasExercise(activePeriod)) && !resolvedEntry && !lookedUpKeys.includes(activeKey)}
       modelMatch={modelMatch}
       visual={visual}
       onChooseVisual={handleChooseVisual}

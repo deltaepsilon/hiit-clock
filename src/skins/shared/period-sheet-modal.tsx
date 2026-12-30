@@ -6,6 +6,7 @@ import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
 import { useAuth } from '@/core/auth-provider';
+import { namesExercise } from '@/core/period-exercise';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import type { Period, PeriodType } from '@/core/types';
 import { isAdminEmail } from '@/lib/admin-auth';
@@ -31,6 +32,7 @@ export function PeriodSheetModal({
   const { user } = useAuth();
   const [name, setName] = useState('');
   const [type, setType] = useState<PeriodType>('work');
+  const [hasPickedType, setHasPickedType] = useState(false);
   const [minutes, setMinutes] = useState(0);
   const [seconds, setSeconds] = useState(20);
   const [targetReps, setTargetReps] = useState<string>('');
@@ -50,6 +52,7 @@ export function PeriodSheetModal({
     if (!period) return;
     setName(period.name);
     setType(period.type);
+    setHasPickedType(false);
     setMinutes(Math.floor(period.totalSeconds / 60));
     setSeconds(period.totalSeconds % 60);
     setTargetReps(period.targetReps ? String(period.targetReps) : '');
@@ -117,6 +120,12 @@ export function PeriodSheetModal({
 
   const totalSeconds = Math.max(1, minutes * 60 + seconds);
   const previewSrc = period.file?.dataUrl || period.file?.downloadURL;
+
+  function handleNameChange(next: string) {
+    setName(next);
+    // New periods alternate work and rest, so an exercise can start out as a rest.
+    if (type === 'rest' && !hasPickedType && namesExercise(next)) setType('work');
+  }
 
   async function handleGenerateAi(forceRegenerate: boolean) {
     if (!name.trim() || aiLoading) return;
@@ -278,7 +287,7 @@ export function PeriodSheetModal({
             <input
               type="text"
               value={name}
-              onChange={e => setName(e.target.value)}
+              onChange={e => handleNameChange(e.target.value)}
               placeholder={type === 'rest' ? 'Rest' : 'e.g. Back Squat, Slingshot Clockwise'}
               className="w-full px-3 py-2 text-sm"
               style={{
@@ -527,7 +536,10 @@ export function PeriodSheetModal({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => setType(t)}
+                  onClick={() => {
+                    setType(t);
+                    setHasPickedType(true);
+                  }}
                   className="cursor-pointer py-2 text-xs font-bold uppercase"
                   style={{
                     backgroundColor: type === t ? 'var(--skin-accent)' : 'var(--skin-bg)',

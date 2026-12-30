@@ -3,6 +3,7 @@
 import type { User } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocsFromServer, setDoc } from 'firebase/firestore';
 import { getFirebaseClients } from '@/lib/firebase';
+import { hasExercise } from './period-exercise';
 import type { Timer } from './types';
 
 export type CompletionStatus = 'completed' | 'partial' | 'skipped';
@@ -66,7 +67,7 @@ export function createSessionFromTimer(
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID().slice(0, 12)
       : `sess-${now}`;
-  const workPeriods = timer.periods.filter(p => p.type === 'work');
+  const workPeriods = timer.periods.filter(hasExercise);
 
   return {
     id,

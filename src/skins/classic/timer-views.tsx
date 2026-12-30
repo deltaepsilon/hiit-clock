@@ -25,7 +25,6 @@ import {
   formatTimeMMSS,
   getCycleColorVar,
 } from '@/core/timer-math';
-import { READOUT_MODES } from '@/core/types';
 import type {
   DashboardViewProps,
   DetailViewProps,
@@ -424,9 +423,9 @@ export function ClassicPlayer({
           </button>
         )}
 
-        {/* 6-slot mode + Log bar */}
-        <div className="grid grid-cols-6 border-y border-white/15 bg-black/30 text-center text-[10px] font-bold tracking-wider uppercase">
-          {READOUT_MODES.map((m, idx) => (
+        {/* Mode + Log bar */}
+        <div className="grid auto-cols-fr grid-flow-col border-y border-white/15 bg-black/30 text-center text-[10px] font-bold tracking-wider uppercase">
+          {engine.readoutModes.map((m, idx) => (
             <button
               key={m}
               type="button"

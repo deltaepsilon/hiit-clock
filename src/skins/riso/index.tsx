@@ -30,7 +30,7 @@ import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
-import { READOUT_MODES, SOUNDS } from '@/core/types';
+import { SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
 import { useSkin } from '../skin-provider';
 import type {
@@ -612,9 +612,9 @@ function RisoPlayer({
           <div className="h-full bg-[#ffe800]" style={{ width: `${snapshot.periodProgress * 100}%` }} />
         </div>
 
-        {/* 6-slot mode + Log bar */}
-        <div className="grid grid-cols-6 border-b-[3px] border-[#1b1b3a] text-center text-[10px] font-black">
-          {READOUT_MODES.map((m, idx) => (
+        {/* Mode + Log bar */}
+        <div className="grid auto-cols-fr grid-flow-col border-b-[3px] border-[#1b1b3a] text-center text-[10px] font-black">
+          {engine.readoutModes.map((m, idx) => (
             <button
               key={m}
               type="button"

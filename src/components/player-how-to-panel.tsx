@@ -4,6 +4,7 @@ import { Box, Check, Film, Loader2, PersonStanding, RefreshCw, Save, Sparkles } 
 import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
+import { hasExercise } from '@/core/period-exercise';
 import { formatTimeMMSS } from '@/core/timer-math';
 import type { CyclePeriod, Timer } from '@/core/types';
 import type { ExerciseGuide } from '@/data/exercises';
@@ -403,7 +404,7 @@ export function PlayerHowToPanel({
         </div>
       )}
 
-      {hasAnything && !guide && !isLookingUp && activePeriod?.type === 'work' && (
+      {hasAnything && !guide && !isLookingUp && activePeriod && hasExercise(activePeriod) && (
         <div className="flex justify-center">
           <button
             type="button"

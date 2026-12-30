@@ -30,7 +30,7 @@ import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
-import { READOUT_MODES, SOUNDS } from '@/core/types';
+import { SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
 import { useSkin } from '../skin-provider';
 import type {
@@ -601,10 +601,10 @@ function SketchbookPlayer({
           )}
 
           <div
-            className="grid grid-cols-6 border-t-[1.5px] border-[#151515] text-center text-[10px] font-bold"
+            className="grid auto-cols-fr grid-flow-col border-t-[1.5px] border-[#151515] text-center text-[10px] font-bold"
             style={{ fontFamily: 'var(--skin-font-mono)' }}
           >
-            {READOUT_MODES.map((m, idx) => (
+            {engine.readoutModes.map((m, idx) => (
               <button
                 key={m}
                 type="button"

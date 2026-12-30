@@ -30,7 +30,7 @@ import { PublicWorkoutSearch } from '@/components/public-workout-search';
 import { SkinBannerButton, SkinPickerGallery } from '@/components/skin-picker';
 import { useAuth } from '@/core/auth-provider';
 import { calculateTotalSeconds, formatTimeMMSS, getCycleColorVar } from '@/core/timer-math';
-import { READOUT_MODES, SOUNDS } from '@/core/types';
+import { SOUNDS } from '@/core/types';
 import { PeriodSheetModal } from '../shared/period-sheet-modal';
 import { useSkin } from '../skin-provider';
 import type {
@@ -672,8 +672,8 @@ function InstrumentPlayer({
             />
           </div>
 
-          <div className="grid grid-cols-6 gap-1 text-center text-[10px]">
-            {READOUT_MODES.map(m => (
+          <div className="grid auto-cols-fr grid-flow-col gap-1 text-center text-[10px]">
+            {engine.readoutModes.map(m => (
               <button
                 key={m}
                 type="button"
