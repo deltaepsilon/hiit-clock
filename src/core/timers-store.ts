@@ -14,6 +14,7 @@ import {
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { getPresetById } from '@/data/presets';
 import { getFirebaseClients } from '@/lib/firebase';
+import { correctPeriod } from './period-exercise';
 import { SHARED_USER, type Period, type StoredFile, type Timer } from './types';
 
 const LOCAL_TIMERS_KEY = 'timers';
@@ -33,7 +34,7 @@ function readLocalMap(): Record<string, Timer> {
         name: item.name || 'Untitled Timer',
         description: item.description,
         tags: item.tags,
-        periods: item.periods,
+        periods: item.periods.map(correctPeriod),
         file: item.file,
         isSearchable: item.isSearchable,
         lastAccessed: item.lastAccessed,
@@ -62,13 +63,14 @@ function sanitizePeriods(raw: unknown): Period[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((p): p is Partial<Period> => Boolean(p && typeof p === 'object'))
-    .map((p, idx) => ({
+    .map((p, idx): Period => ({
       ...p,
       id: p.id || `period-${idx}`,
       name: typeof p.name === 'string' ? p.name : '',
       totalSeconds: Number(p.totalSeconds) || 0,
       type: p.type === 'rest' ? 'rest' : p.type === 'prepare' ? 'prepare' : 'work',
-    }));
+    }))
+    .map(correctPeriod);
 }
 
 export async function fetchUserTimers(uid: string): Promise<Timer[]> {
@@ -214,7 +216,7 @@ export async function saveTimer({
     id: timerId,
     uid,
     file: uploadedCover,
-    periods: uploadedPeriods,
+    periods: uploadedPeriods.map(correctPeriod),
     lastAccessed,
   };
 

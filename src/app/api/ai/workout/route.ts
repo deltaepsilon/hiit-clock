@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { correctPeriod } from '@/core/period-exercise';
 import { EQUIPMENT_CATALOG } from '@/data/equipment';
 import { lookupCachedExercise } from '@/data/exercises';
 import { callGeminiJson, checkRateLimit, isGeminiConfigured, type GeminiTurn } from '@/lib/gemini';
@@ -95,6 +96,7 @@ Rules:
 - If the user's request is broad (e.g. "I'm at a VASA and want a push and pull workout targeting upper and lower body"), include 1-2 brief clarifyingQuestions (e.g. total time, work/rest preference) AND STILL provide a great ready-to-use draft in updatedTimer so they can either start immediately or refine it.
 - If the user asks to modify the existing timer (e.g. "change rest periods to 90s and interleave with 30s air squats"), mutate CURRENT TIMER STATE accurately and return the full updatedTimer.
 - Always use only canonical equipment slugs from: ${validEquipment}.
+- Every exercise is type "work", even when exercises follow each other without a rest. "rest" is only for actual rest.
 - Keep totalSeconds >= 5 for every period.`;
 
   try {
@@ -110,7 +112,7 @@ Rules:
       const regionSet = new Set<string>(result.updatedTimer.bodyRegions ?? []);
       const muscleSet = new Set<string>(result.updatedTimer.primaryMuscles ?? []);
 
-      result.updatedTimer.periods = result.updatedTimer.periods.map(p => {
+      result.updatedTimer.periods = result.updatedTimer.periods.map(correctPeriod).map(p => {
         if (p.type !== 'work') return p;
         const cached = lookupCachedExercise(p.name);
         if (cached) {

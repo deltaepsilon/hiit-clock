@@ -1,3 +1,4 @@
+import { correctPeriod } from '@/core/period-exercise';
 import { getPresetById } from '@/data/presets';
 import { SHARED_USER, type Period, type StoredFile, type Timer } from '@/core/types';
 
@@ -47,12 +48,13 @@ export async function getPublicTimerServer(uid: string, timerId: string): Promis
 
     const raw = decodeValue({ mapValue: { fields: doc.fields } }) as Record<string, unknown>;
     const rawPeriods = Array.isArray(raw.periods) ? (raw.periods as Array<Record<string, unknown>>) : [];
-    const periods: Period[] = rawPeriods.map((p, idx) => ({
+    const periods = rawPeriods.map((p, idx): Period => correctPeriod({
       id: String(p.id || `p-${idx}`),
       name: String(p.name || (p.type === 'rest' ? 'Rest' : `Round ${idx + 1}`)),
       totalSeconds: Math.max(1, Math.round(Number(p.totalSeconds) || 20)),
       type: p.type === 'rest' ? 'rest' : p.type === 'prepare' ? 'prepare' : 'work',
       file: (p.file as StoredFile | undefined) ?? null,
+      exerciseSlug: typeof p.exerciseSlug === 'string' ? p.exerciseSlug : undefined,
     }));
 
     return {

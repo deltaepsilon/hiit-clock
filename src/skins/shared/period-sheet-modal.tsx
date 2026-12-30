@@ -6,7 +6,7 @@ import type { AnimationOption } from '@/app/api/ai/exercise-animations/route';
 import { AnimationOptionPicker } from '@/components/animation-option-picker';
 import { ExerciseGuideCard } from '@/components/exercise-guide-card';
 import { useAuth } from '@/core/auth-provider';
-import { namesExercise } from '@/core/period-exercise';
+import { namesExercise, namesRest, typeForName } from '@/core/period-exercise';
 import { getExerciseBySlug, lookupCachedExercise, type ExerciseGuide } from '@/data/exercises';
 import type { Period, PeriodType } from '@/core/types';
 import { isAdminEmail } from '@/lib/admin-auth';
@@ -52,7 +52,8 @@ export function PeriodSheetModal({
     if (!period) return;
     setName(period.name);
     setType(period.type);
-    setHasPickedType(false);
+    // A type that doesn't follow from the name was chosen on purpose.
+    setHasPickedType(typeForName(period.name, period.type, false) !== period.type);
     setMinutes(Math.floor(period.totalSeconds / 60));
     setSeconds(period.totalSeconds % 60);
     setTargetReps(period.targetReps ? String(period.targetReps) : '');
@@ -123,8 +124,17 @@ export function PeriodSheetModal({
 
   function handleNameChange(next: string) {
     setName(next);
-    // New periods alternate work and rest, so an exercise can start out as a rest.
-    if (type === 'rest' && !hasPickedType && namesExercise(next)) setType('work');
+    setType(typeForName(next, type, hasPickedType));
+  }
+
+  function handlePickType(next: PeriodType) {
+    setType(next);
+    setHasPickedType(true);
+    // An exercise can't be a rest, so choosing rest replaces it.
+    if (next === 'rest' && !namesRest(name)) {
+      if (namesExercise(name)) setName('Rest');
+      setExerciseSlug(undefined);
+    }
   }
 
   async function handleGenerateAi(forceRegenerate: boolean) {
@@ -536,10 +546,7 @@ export function PeriodSheetModal({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => {
-                    setType(t);
-                    setHasPickedType(true);
-                  }}
+                  onClick={() => handlePickType(t)}
                   className="cursor-pointer py-2 text-xs font-bold uppercase"
                   style={{
                     backgroundColor: type === t ? 'var(--skin-accent)' : 'var(--skin-bg)',

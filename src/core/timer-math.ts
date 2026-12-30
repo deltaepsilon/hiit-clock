@@ -1,3 +1,4 @@
+import { correctPeriod } from './period-exercise';
 import {
   DEFAULT_PREPARE_PERIOD,
   type CyclePeriod,
@@ -12,15 +13,16 @@ import {
  * matching legacy HIIT Clock behavior (default 10s prepare if omitted).
  */
 export function normalizePeriodsForPlayback(periods: Period[], includeDefaultPrepare = true): Period[] {
-  const clean: Period[] = (Array.isArray(periods) ? periods : [])
+  const clean = (Array.isArray(periods) ? periods : [])
     .filter(p => p && Number(p.totalSeconds) > 0)
-    .map((p, idx) => ({
+    .map((p, idx): Period => ({
       ...p,
       id: p.id || `period-${idx}`,
       name: p.name ?? (p.type === 'rest' ? 'Rest' : p.type === 'prepare' ? 'Prepare' : `Round ${idx + 1}`),
       totalSeconds: Math.max(1, Math.round(Number(p.totalSeconds) || 0)),
       type: p.type === 'rest' ? 'rest' : p.type === 'prepare' ? 'prepare' : 'work',
-    }));
+    }))
+    .map(correctPeriod);
 
   if (clean.length === 0) return [];
   if (includeDefaultPrepare && clean[0]?.type !== 'prepare') {
