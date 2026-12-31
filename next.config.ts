@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...['/history', '/admin/:path*'].map(source => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      })),
       {
         source: `${EXERCISE_MODELS_URL}/:path*`,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],

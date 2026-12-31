@@ -59,7 +59,6 @@ export const metadata: Metadata = {
   },
   description:
     'Free, ad-free interval timer for HIIT, Tabata, Kettlebell, CrossFit, Powerlifting, Stronglifts, and custom workouts.',
-  alternates: { canonical: '/' },
   icons: { icon: '/images/favicon.ico' },
   openGraph: {
     type: 'website',
